@@ -296,6 +296,55 @@ input {
   font-size: 12px;
 }
 
+.route-page {
+  padding-block: 64px;
+}
+
+.route-heading {
+  max-width: 760px;
+  margin-bottom: 34px;
+}
+
+.route-heading h1 {
+  margin: 0;
+  font-size: clamp(36px, 5vw, 58px);
+  line-height: 1.12;
+}
+
+.route-heading > p:last-child {
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.filter-bar button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text-muted);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.filter-bar button.filter-active {
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+
+.result-count {
+  margin: 0 0 20px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
 @media (max-width: 900px) {
   .home-hero {
     grid-template-columns: 1fr;
