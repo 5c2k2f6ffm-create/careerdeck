@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="CareerDeck 模板库包含 50 种简历模板规划，并提供学术 PPT 模板占位和自定义模板上传入口。"
+    />
+    <title>CareerDeck | 模板库</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="apple-page">
+    <header class="apple-header">
+      <a class="apple-brand" href="index.html" aria-label="CareerDeck 首页">
+        <span class="apple-brand-mark">C</span>
+        <span>CareerDeck</span>
+      </a>
+      <nav class="apple-nav" aria-label="模板库导航">
+        <a class="active" href="templates.html">模板库</a>
+        <a href="index.html#features">功能</a>
+      </nav>
+      <a class="apple-button apple-button-primary apple-header-cta" href="ppt-workspace.html">进入工作台</a>
+    </header>
+
+    <main class="apple-main">
+      <section class="apple-page-hero template-library-hero">
+        <h1>模板库</h1>
+        <p>50 种简历风格规划，先上线五款学生最常用的模板。学术 PPT 模板暂时只做分类展示。</p>
+      </section>
+
+      <section class="apple-section template-library-shell">
+        <div class="library-type-switch" aria-label="模板类型">
+          <button class="active" type="button" data-library-view="resume">
+            简历模板
+            <span>50</span>
+          </button>
+          <button type="button" data-library-view="academic">
+            学术 PPT
+            <span>0</span>
+          </button>
+        </div>
+
+        <section class="library-panel active" data-library-panel="resume">
+          <div class="apple-library-toolbar">
+            <div class="apple-filter-group template-filter-group" aria-label="简历模板筛选">
+              <button class="active" type="button" data-template-filter="featured">精选上线</button>
+              <button type="button" data-template-filter="core">ATS / 通用</button>
+              <button type="button" data-template-filter="campus">校招 / 学术</button>
+              <button type="button" data-template-filter="tech">技术 / 产品</button>
+              <button type="button" data-template-filter="business">商务 / 行业</button>
+              <button type="button" data-template-filter="creative">设计 / 创意</button>
+              <button type="button" data-template-filter="layout">版式结构</button>
+              <button type="button" data-template-filter="all">全部 50</button>
+            </div>
+            <a class="apple-button apple-button-secondary" href="#upload">上传模板</a>
+          </div>
+
+          <div class="template-library-meta">
+            <p data-template-result>当前展示 5 款首发模板</p>
+            <span>前端展示数据 · 后续接入真实模板</span>
+          </div>
+
+          <div class="apple-template-grid apple-template-grid-large catalog-template-grid" id="resume-template-grid"></div>
+        </section>
+
+        <section class="library-panel" data-library-panel="academic">
+          <div class="academic-placeholder-head">
+            <div>
+              <h2>学术 PPT 模板正在规划</h2>
+              <p>目前不提供真实模板，只展示未来分类。你可以先上传学校、实验室或课程模板。</p>
+            </div>
+            <a class="apple-button apple-button-secondary" href="#upload">上传 PPT 模板</a>
+          </div>
+          <div class="academic-placeholder-grid">
+            <article><span>01</span><strong>毕业答辩</strong><p>研究背景、方法、结果与总结。</p><em>即将上线</em></article>
+            <article><span>02</span><strong>开题报告</strong><p>问题定义、研究计划与可行性。</p><em>即将上线</em></article>
+            <article><span>03</span><strong>科研组会</strong><p>实验进展、问题讨论与下周计划。</p><em>即将上线</em></article>
+            <article><span>04</span><strong>论文精读</strong><p>论文结构、方法拆解与批判分析。</p><em>即将上线</em></article>
+            <article><span>05</span><strong>课程汇报</strong><p>课堂展示、小组作业与案例分析。</p><em>即将上线</em></article>
+            <article><span>06</span><strong>竞赛路演</strong><p>项目价值、方案、数据与成果展示。</p><em>即将上线</em></article>
+          </div>
+        </section>
+      </section>
+
+      <section class="apple-section template-upload-section" id="upload">
+        <div class="apple-section-head">
+          <h2>上传自己的模板</h2>
+          <p>当前只读取文件名称进行前端演示，文件不会上传到服务器。</p>
+        </div>
+        <div class="template-upload-grid">
+          <article class="template-upload-card">
+            <span>Resume</span>
+            <strong>上传简历模板</strong>
+            <p data-upload-result="resume">支持 DOC、DOCX、PDF、PNG 和 JPG。</p>
+            <label class="apple-button apple-button-secondary">
+              选择文件
+              <input
+                class="visually-hidden"
+                type="file"
+                accept=".doc,.docx,.pdf,.png,.jpg,.jpeg"
+                data-upload-input="resume"
+              />
+            </label>
+          </article>
+          <article class="template-upload-card">
+            <span>Academic PPT</span>
+            <strong>上传学术 PPT 模板</strong>
+            <p data-upload-result="academic">支持 PPT、PPTX 和 PDF。</p>
+            <label class="apple-button apple-button-secondary">
+              选择文件
+              <input
+                class="visually-hidden"
+                type="file"
+                accept=".ppt,.pptx,.pdf"
+                data-upload-input="academic"
+              />
+            </label>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="apple-footer">
+      <span>CareerDeck</span>
+      <div class="apple-footer-links">
+        <span>模板数据当前为前端规划，后续接入真实模板服务。</span>
+        <a href="licenses.html">第三方许可</a>
+      </div>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>
