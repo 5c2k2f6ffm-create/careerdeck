@@ -500,6 +500,28 @@ input {
   width: 60%;
 }
 
+.legal-page {
+  max-width: 840px;
+}
+
+.legal-page h1 {
+  margin: 0;
+  font-size: clamp(38px, 5vw, 58px);
+}
+
+.legal-page p {
+  color: var(--text-muted);
+  line-height: 1.75;
+}
+
+.legal-page code {
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--surface);
+}
+
 @media (max-width: 900px) {
   .home-hero {
     grid-template-columns: 1fr;
