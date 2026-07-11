@@ -15,7 +15,9 @@
     "verify": "npm run verify:legacy && npm run typecheck && npm run lint && npm run test && npm run build && npm run verify:preview"
   },
   "dependencies": {
+    "drizzle-orm": "^0.45.2",
     "next": "latest",
+    "postgres": "^3.4.9",
     "react": "latest",
     "react-dom": "latest",
     "zod": "latest"
