@@ -12,11 +12,20 @@ const nextCli = path.join(
   "next",
 );
 
-const routes = [
-  { path: "/", marker: "免费完成简历，从模板开始" },
-  { path: "/templates", marker: "选择适合投递场景的简历结构" },
-  { path: "/dashboard", marker: "从清晰的内容结构开始" },
-  { path: "/editor/campus-internship", marker: "只读结构预览" },
+const htmlRoutes = [
+  { path: "/", marker: "home-hero" },
+  { path: "/templates", marker: "route-heading" },
+  { path: "/dashboard", marker: "resume-grid" },
+  { path: "/editor/campus-internship", marker: "editor-layout" },
+  { path: "/admin/login", marker: "admin-login-page" },
+];
+
+const protectedAdminRoutes = [
+  "/admin",
+  "/admin/invite-codes",
+  "/admin/ai-usage",
+  "/admin/feedback",
+  "/admin/settings",
 ];
 
 const child = spawn(
@@ -51,10 +60,8 @@ async function waitForServer() {
   throw new Error(`Preview server did not become ready.\n${stderr}`);
 }
 
-try {
-  await waitForServer();
-
-  for (const route of routes) {
+async function verifyHtmlRoutes() {
+  for (const route of htmlRoutes) {
     const response = await fetch(`${baseUrl}${route.path}`);
     const html = await response.text();
 
@@ -66,8 +73,67 @@ try {
       throw new Error(`${route.path} is missing marker: ${route.marker}`);
     }
   }
+}
 
-  console.log(`Verified ${routes.length} production routes at ${baseUrl}.`);
+async function verifyProtectedAdminRoutes() {
+  for (const route of protectedAdminRoutes) {
+    const response = await fetch(`${baseUrl}${route}`, { redirect: "manual" });
+    const location = response.headers.get("location") ?? "";
+
+    if (![303, 307, 308].includes(response.status) || !location.includes("/admin/login")) {
+      throw new Error(
+        `${route} should redirect unauthenticated users to /admin/login, got HTTP ${response.status} ${location}`,
+      );
+    }
+  }
+}
+
+async function verifyApis() {
+  const identityResponse = await fetch(`${baseUrl}/api/identity`);
+  const identityBody = await identityResponse.json();
+  const identityCookie = identityResponse.headers.get("set-cookie") ?? "";
+
+  if (!identityResponse.ok || !identityBody.student?.anonymousId?.startsWith("stu_")) {
+    throw new Error("/api/identity did not issue an anonymous student identity.");
+  }
+
+  if (
+    !identityCookie.includes("careerdeck_student_id") ||
+    !identityCookie.toLowerCase().includes("httponly")
+  ) {
+    throw new Error("/api/identity did not set an HttpOnly student cookie.");
+  }
+
+  const inviteResponse = await fetch(`${baseUrl}/api/admin/invite-codes`);
+  if (inviteResponse.status !== 401) {
+    throw new Error(
+      `/api/admin/invite-codes should reject anonymous requests, got HTTP ${inviteResponse.status}.`,
+    );
+  }
+
+  const loginResponse = await fetch(`${baseUrl}/api/admin/login`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "owner@example.com", password: "secret" }),
+  });
+  if (loginResponse.status !== 503) {
+    throw new Error(
+      `/api/admin/login should be unavailable before owner credentials are configured, got HTTP ${loginResponse.status}.`,
+    );
+  }
+}
+
+try {
+  await waitForServer();
+  await verifyHtmlRoutes();
+  await verifyProtectedAdminRoutes();
+  await verifyApis();
+
+  console.log(
+    `Verified ${htmlRoutes.length} public routes, ${protectedAdminRoutes.length} protected admin redirects, and 3 API checks at ${baseUrl}.`,
+  );
 } finally {
-  child.kill();
+  if (!child.killed) {
+    child.kill("SIGTERM");
+  }
 }

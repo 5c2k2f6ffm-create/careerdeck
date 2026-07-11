@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdminShell } from "@/components/admin/admin-shell";
+import { InviteCodeGenerator } from "@/components/admin/invite-code-generator";
 import { requireAdminPage } from "@/lib/admin/require-admin-page";
 import { getDatabaseStatus } from "@/lib/db/connection";
 
@@ -20,10 +21,9 @@ export default async function AdminInviteCodesPage() {
           <strong>默认每个邀请码 3 次 AI 使用机会</strong>
           <p>{database.message}</p>
         </div>
-        <button className="button button-primary" type="button" disabled>
-          生成邀请码
-        </button>
       </div>
+
+      <InviteCodeGenerator />
 
       <div className="admin-stat-grid">
         <section className="admin-card">

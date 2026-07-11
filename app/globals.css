@@ -682,6 +682,98 @@ input {
   padding: 14px;
 }
 
+.admin-generator {
+  display: grid;
+  gap: 16px;
+  margin: 18px 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.admin-generator h2 {
+  margin: 0 0 8px;
+}
+
+.admin-generator p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.admin-generator-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.admin-generator-form label {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.admin-generator-form input {
+  min-height: 40px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.admin-generated-codes {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fafafa;
+}
+
+.admin-generated-codes ul {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.admin-generated-codes li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: white;
+}
+
+.admin-generated-codes code {
+  font-weight: 800;
+}
+
+.admin-status-ok,
+.admin-status-warn {
+  width: fit-content;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.admin-status-ok {
+  color: #067647;
+  background: #ecfdf3;
+}
+
+.admin-status-warn {
+  color: #b54708;
+  background: #fffaeb;
+}
+
 .admin-settings-list {
   display: grid;
 }
@@ -786,5 +878,19 @@ input {
     width: min(100% - 28px, var(--content-width));
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .admin-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .admin-stat-grid,
+  .admin-generator-form {
+    grid-template-columns: 1fr;
   }
 }
