@@ -35,7 +35,9 @@ type InviteCodeReadDb = {
 
 type InviteCodeWriteDb = {
   insert: (...args: unknown[]) => {
-    values: (...args: unknown[]) => unknown;
+    values: (...args: unknown[]) => {
+      returning?: () => unknown;
+    };
   };
 };
 
@@ -88,10 +90,14 @@ export async function insertInviteCodeBatch(db: InviteCodeWriteDb, batch: Invite
     createdBy: item.record.createdBy,
   }));
 
-  await db.insert(inviteCodes).values(inviteRows);
+  const insertedRows = (await db
+    .insert(inviteCodes)
+    .values(inviteRows)
+    .returning?.()) as Array<{ id: string }> | undefined;
+
   await db.insert(inviteCodeEvents).values(
-    batch.map((item) => ({
-      inviteCodeId: item.record.id ?? "pending",
+    batch.map((item, index) => ({
+      inviteCodeId: insertedRows?.[index]?.id ?? item.record.id,
       action: "bulk_generate",
       previousValue: null,
       newValue: {

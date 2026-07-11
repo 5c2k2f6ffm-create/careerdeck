@@ -44,9 +44,21 @@ describe("invite code database store", () => {
   });
 
   it("inserts hashed invite code records and audit events", async () => {
-    const values = vi.fn(async () => undefined);
+    const payloads: unknown[] = [];
+    const values = vi
+      .fn()
+      .mockResolvedValueOnce([{ id: "code-1" }])
+      .mockResolvedValueOnce(undefined);
     const db = {
-      insert: vi.fn(() => ({ values })),
+      insert: vi.fn(() => ({
+        values: vi.fn((payload) => {
+          payloads.push(payload);
+
+          return {
+            returning: vi.fn(async () => values(payload)),
+          };
+        }),
+      })),
     };
 
     await insertInviteCodeBatch(db, [
@@ -70,8 +82,10 @@ describe("invite code database store", () => {
     ]);
 
     expect(db.insert).toHaveBeenCalledTimes(2);
-    expect(JSON.stringify(values.mock.calls)).toContain("sha256:hidden");
-    expect(JSON.stringify(values.mock.calls)).not.toContain("CD-8F4K-92MX");
-    expect(JSON.stringify(values.mock.calls)).toContain("bulk_generate");
+    expect(JSON.stringify(payloads)).toContain("sha256:hidden");
+    expect(JSON.stringify(payloads)).not.toContain("CD-8F4K-92MX");
+    expect(JSON.stringify(payloads)).toContain("bulk_generate");
+    expect(JSON.stringify(payloads)).toContain("code-1");
+    expect(JSON.stringify(payloads)).not.toContain("pending");
   });
 });

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { AdminLoginForm } from "@/components/admin/admin-login-form";
 import { getAdminLoginMode } from "@/lib/admin/admin-session";
 
 export const metadata: Metadata = {
@@ -18,19 +19,7 @@ export default function AdminLoginPage() {
           管理员后台不接受学生邀请码登录。Owner 账号需要通过服务端环境变量配置。
         </p>
 
-        <form className="admin-form" action="/api/admin/login" method="post">
-          <label>
-            邮箱
-            <input name="email" type="email" autoComplete="email" />
-          </label>
-          <label>
-            密码
-            <input name="password" type="password" autoComplete="current-password" />
-          </label>
-          <button className="button button-primary" type="submit">
-            登录
-          </button>
-        </form>
+        <AdminLoginForm />
 
         <div className="admin-alert">
           <strong>配置状态</strong>
