@@ -8,6 +8,7 @@ function createRepo(remainingUses = 3) {
     decrements: 0,
     records: [] as Array<{ status: string; errorCode?: string }>,
     existingSuccess: null as null | { text: string; remainingUses: number },
+    forceConcurrentExhaustion: false,
     async getCompletedResultByRequestId() {
       return this.existingSuccess;
     },
@@ -24,7 +25,7 @@ function createRepo(remainingUses = 3) {
       this.records.push({ status: "failed", errorCode });
     },
     async markSuccessAndDecrement() {
-      if (this.remainingUses <= 0) {
+      if (this.forceConcurrentExhaustion || this.remainingUses <= 0) {
         return null;
       }
 
@@ -37,6 +38,14 @@ function createRepo(remainingUses = 3) {
   };
 }
 
+const baseRequest = {
+  userId: "student-1",
+  requestId: "req-1",
+  feature: "resume_draft",
+  model: "cost-controlled-model",
+  input: "Write a resume summary",
+};
+
 describe("AI usage quota coordinator", () => {
   it("returns an existing successful request without deducting again", async () => {
     const repo = createRepo(3);
@@ -47,13 +56,7 @@ describe("AI usage quota coordinator", () => {
 
     const result = await runAiRequestWithQuota({
       repo,
-      request: {
-        userId: "student-1",
-        requestId: "req-existing",
-        feature: "resume_draft",
-        model: "cost-controlled-model",
-        input: "Write a resume summary",
-      },
+      request: { ...baseRequest, requestId: "req-existing" },
       callAi: vi.fn(),
     });
 
@@ -72,14 +75,7 @@ describe("AI usage quota coordinator", () => {
 
     const result = await runAiRequestWithQuota({
       repo,
-      request: {
-        userId: "student-1",
-        requestId: "req-1",
-        feature: "resume_draft",
-        resumeId: "resume-1",
-        model: "cost-controlled-model",
-        input: "Write a resume summary",
-      },
+      request: { ...baseRequest, resumeId: "resume-1" },
       callAi: vi.fn(async () => ({
         text: "A polished resume summary.",
         inputTokens: 10,
@@ -96,32 +92,53 @@ describe("AI usage quota coordinator", () => {
     expect(repo.records.map((record) => record.status)).toEqual(["pending", "success"]);
   });
 
-  it("does not deduct when the AI call fails", async () => {
+  it("does not deduct when the AI call fails and hides provider error details", async () => {
     const repo = createRepo(3);
 
     const result = await runAiRequestWithQuota({
       repo,
-      request: {
-        userId: "student-1",
-        requestId: "req-2",
-        feature: "resume_draft",
-        model: "cost-controlled-model",
-        input: "Write a resume summary",
-      },
+      request: { ...baseRequest, requestId: "req-2" },
       callAi: vi.fn(async () => {
-        throw new Error("OpenAI timeout with hidden headers");
+        throw new Error("OpenAI timeout with hidden Authorization headers");
       }),
     });
 
     expect(result).toEqual({
       ok: false,
       error: "ai_request_failed",
-      message: "AI 服务暂时不可用，请稍后重试",
+      message: "AI 服务暂时不可用，请稍后重试。",
     });
     expect(repo.decrements).toBe(0);
     expect(repo.remainingUses).toBe(3);
     expect(repo.records.map((record) => record.status)).toEqual(["pending", "failed"]);
-    expect(JSON.stringify(repo.records)).not.toContain("OpenAI timeout");
+    expect(JSON.stringify(result)).not.toContain("OpenAI timeout");
+    expect(JSON.stringify(result)).not.toContain("Authorization");
+  });
+
+  it("does not deduct when AI returns an invalid response", async () => {
+    const repo = createRepo(3);
+
+    const result = await runAiRequestWithQuota({
+      repo,
+      request: { ...baseRequest, requestId: "req-invalid" },
+      callAi: vi.fn(async () => ({
+        text: "   ",
+        inputTokens: 10,
+        outputTokens: 20,
+      })),
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "invalid_ai_response",
+      message: "AI 返回结果格式异常，未扣减次数。",
+    });
+    expect(repo.decrements).toBe(0);
+    expect(repo.remainingUses).toBe(3);
+    expect(repo.records).toEqual([
+      { status: "pending" },
+      { status: "failed", errorCode: "invalid_ai_response" },
+    ]);
   });
 
   it("rejects exhausted invites before creating usage records", async () => {
@@ -129,22 +146,42 @@ describe("AI usage quota coordinator", () => {
 
     const result = await runAiRequestWithQuota({
       repo,
-      request: {
-        userId: "student-1",
-        requestId: "req-3",
-        feature: "resume_draft",
-        model: "cost-controlled-model",
-        input: "Write a resume summary",
-      },
+      request: { ...baseRequest, requestId: "req-3" },
       callAi: vi.fn(),
     });
 
     expect(result).toEqual({
       ok: false,
       error: "quota_exhausted",
-      message: "本邀请码的 3 次 AI 机会已使用完毕",
+      message: "本邀请码的 3 次 AI 机会已使用完毕。",
     });
     expect(repo.records).toEqual([]);
     expect(repo.decrements).toBe(0);
+  });
+
+  it("handles concurrent depletion after a pending record without returning success", async () => {
+    const repo = createRepo(1);
+    repo.forceConcurrentExhaustion = true;
+
+    const result = await runAiRequestWithQuota({
+      repo,
+      request: { ...baseRequest, requestId: "req-race" },
+      callAi: vi.fn(async () => ({
+        text: "A polished resume summary.",
+        inputTokens: 10,
+        outputTokens: 20,
+      })),
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "quota_exhausted",
+      message: "本邀请码的 3 次 AI 机会已使用完毕。",
+    });
+    expect(repo.decrements).toBe(0);
+    expect(repo.records).toEqual([
+      { status: "pending" },
+      { status: "failed", errorCode: "quota_exhausted" },
+    ]);
   });
 });

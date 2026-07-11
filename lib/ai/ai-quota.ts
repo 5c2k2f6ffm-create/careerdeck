@@ -86,7 +86,7 @@ export async function runAiRequestWithQuota(input: RunAiRequestInput) {
     return {
       ok: false as const,
       error: "quota_exhausted",
-      message: "本邀请码的 3 次 AI 机会已使用完毕",
+      message: "本邀请码的 3 次 AI 机会已使用完毕。",
     };
   }
 
@@ -112,7 +112,7 @@ export async function runAiRequestWithQuota(input: RunAiRequestInput) {
       return {
         ok: false as const,
         error: "invalid_ai_response",
-        message: "AI 返回结果格式异常，未扣减次数",
+        message: "AI 返回结果格式异常，未扣减次数。",
       };
     }
 
@@ -132,7 +132,7 @@ export async function runAiRequestWithQuota(input: RunAiRequestInput) {
       return {
         ok: false as const,
         error: "quota_exhausted",
-        message: "本邀请码的 3 次 AI 机会已使用完毕",
+        message: "本邀请码的 3 次 AI 机会已使用完毕。",
       };
     }
 
@@ -151,7 +151,7 @@ export async function runAiRequestWithQuota(input: RunAiRequestInput) {
     return {
       ok: false as const,
       error: "ai_request_failed",
-      message: "AI 服务暂时不可用，请稍后重试",
+      message: "AI 服务暂时不可用，请稍后重试。",
     };
   }
 }

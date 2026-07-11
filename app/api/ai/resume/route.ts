@@ -3,8 +3,6 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { getDb } from "@/lib/db/connection";
-import { createHttpOnlyCookie, readCookie } from "@/lib/http/cookies";
 import { runAiRequestWithQuota } from "@/lib/ai/ai-quota";
 import {
   callOpenAiForCareerDeck,
@@ -12,6 +10,8 @@ import {
   validateAiInputLength,
 } from "@/lib/ai/ai-provider";
 import { type AiUsageDb, createAiUsageRepository } from "@/lib/ai/ai-usage-db";
+import { getDb } from "@/lib/db/connection";
+import { createHttpOnlyCookie, readCookie } from "@/lib/http/cookies";
 import {
   createAnonymousStudentId,
   studentCookieName,
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error: "input_too_long",
-        message: "输入内容过长，请精简后重试",
+        message: "输入内容过长，请精简后重试。",
       },
       { status: 413 },
     );
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error: "database_required",
-        message: "AI 次数需要数据库支持，请先配置 DATABASE_URL",
+        message: "AI 次数需要数据库支持，请先配置 DATABASE_URL。",
       },
       { status: 503 },
     );
