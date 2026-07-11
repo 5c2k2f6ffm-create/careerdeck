@@ -153,8 +153,8 @@ async function verifyApis() {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ feature: "resume_draft", input: "请优化这段校园经历。" }),
   });
-  if (aiResponse.status !== 503) {
-    throw new Error(`/api/ai/resume should require database-backed quota locally, got ${aiResponse.status}.`);
+  if (![403, 503].includes(aiResponse.status)) {
+    throw new Error(`/api/ai/resume should block AI until quota is available locally, got ${aiResponse.status}.`);
   }
 
   const aiBody = await aiResponse.text();

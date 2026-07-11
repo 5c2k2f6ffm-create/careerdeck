@@ -87,5 +87,18 @@ describe("invite code database store", () => {
     expect(JSON.stringify(payloads)).toContain("bulk_generate");
     expect(JSON.stringify(payloads)).toContain("code-1");
     expect(JSON.stringify(payloads)).not.toContain("pending");
+    expect(JSON.stringify(payloads)).not.toContain("owner");
+    expect(payloads).toEqual([
+      [
+        expect.objectContaining({
+          createdBy: null,
+        }),
+      ],
+      [
+        expect.objectContaining({
+          adminUserId: null,
+        }),
+      ],
+    ]);
   });
 });

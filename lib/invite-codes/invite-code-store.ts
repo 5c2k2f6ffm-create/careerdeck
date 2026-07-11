@@ -55,6 +55,18 @@ function toStoredDate(value: string | null) {
   return value ? new Date(value) : null;
 }
 
+function toUuidOrNull(value: string | null) {
+  if (!value) {
+    return null;
+  }
+
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value,
+  )
+    ? value
+    : null;
+}
+
 export async function listInviteCodeRows(db: InviteCodeReadDb) {
   const records = (await db.select().from(inviteCodes)) as PersistedInviteCode[];
 
@@ -87,7 +99,7 @@ export async function insertInviteCodeBatch(db: InviteCodeWriteDb, batch: Invite
     note: item.record.note,
     expiresAt: toStoredDate(item.record.expiresAt),
     activatedAt: toStoredDate(item.record.activatedAt),
-    createdBy: item.record.createdBy,
+    createdBy: toUuidOrNull(item.record.createdBy),
   }));
 
   const insertedRows = (await db
@@ -105,7 +117,7 @@ export async function insertInviteCodeBatch(db: InviteCodeWriteDb, batch: Invite
         status: item.record.status,
         totalUses: item.record.totalUses,
       },
-      adminUserId: item.record.createdBy,
+      adminUserId: toUuidOrNull(item.record.createdBy),
     })),
   );
 }
