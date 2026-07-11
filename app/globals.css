@@ -533,6 +533,15 @@ input {
   .principle-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .editor-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editor-panel {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
 }
 
 @media (max-width: 620px) {
@@ -553,14 +562,6 @@ input {
     grid-column: auto;
   }
 
-  .editor-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .editor-panel {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
 }
 
 @media (max-width: 700px) {
