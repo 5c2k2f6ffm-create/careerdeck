@@ -4,6 +4,7 @@ const navigation = [
   { href: "/templates", label: "模板库" },
   { href: "/dashboard", label: "我的简历" },
   { href: "/invite", label: "邀请码" },
+  { href: "/feedback", label: "反馈" },
 ];
 
 export function SiteHeader() {

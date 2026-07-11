@@ -906,6 +906,227 @@ input {
   border-bottom: 0;
 }
 
+.feedback-page {
+  padding-block: 64px;
+}
+
+.feedback-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(360px, 1.1fr);
+  gap: 40px;
+  align-items: start;
+}
+
+.feedback-hero h1,
+.feedback-card h1,
+.feedback-card h2 {
+  margin: 0;
+  letter-spacing: 0;
+}
+
+.feedback-hero h1 {
+  max-width: 680px;
+  font-size: clamp(34px, 5vw, 58px);
+  line-height: 1.12;
+}
+
+.feedback-hero p,
+.feedback-card p,
+.feedback-ticket p {
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+
+.feedback-card,
+.feedback-ticket,
+.feedback-result {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.feedback-card {
+  display: grid;
+  gap: 22px;
+  padding: 24px;
+}
+
+.feedback-form {
+  display: grid;
+  gap: 14px;
+}
+
+.feedback-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.feedback-form label,
+.admin-feedback-form label {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.feedback-form input,
+.feedback-form select,
+.feedback-form textarea,
+.admin-feedback-form select,
+.admin-feedback-form textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 10px 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.feedback-form input,
+.feedback-form select,
+.admin-feedback-form select {
+  min-height: 42px;
+}
+
+.feedback-form textarea,
+.admin-feedback-form textarea {
+  resize: vertical;
+}
+
+.feedback-result {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  background: #fafafa;
+}
+
+.feedback-result dl,
+.feedback-ticket dl,
+.admin-feedback-ticket dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.feedback-result div,
+.feedback-ticket dl div,
+.admin-feedback-ticket dl div {
+  display: grid;
+  gap: 4px;
+}
+
+.feedback-result dt,
+.feedback-ticket dt,
+.admin-feedback-ticket dt {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.feedback-result dd,
+.feedback-ticket dd,
+.admin-feedback-ticket dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+.feedback-error {
+  color: #b42318;
+  font-weight: 700;
+}
+
+.feedback-lookup-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+
+.feedback-ticket {
+  display: grid;
+  gap: 18px;
+  padding: 18px;
+}
+
+.feedback-ticket-heading,
+.admin-feedback-ticket-main {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.feedback-ticket-heading strong {
+  height: fit-content;
+  padding: 6px 10px;
+  border-radius: 999px;
+  color: #067647;
+  background: #ecfdf3;
+  font-size: 12px;
+}
+
+.feedback-replies {
+  display: grid;
+  gap: 12px;
+}
+
+.feedback-replies h3 {
+  margin: 0;
+}
+
+.feedback-reply {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fafafa;
+}
+
+.feedback-reply p {
+  margin: 6px 0;
+}
+
+.feedback-reply span {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.admin-feedback-board {
+  display: grid;
+  gap: 16px;
+}
+
+.admin-feedback-ticket {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.admin-feedback-ticket h2 {
+  margin: 6px 0 8px;
+  font-size: 20px;
+}
+
+.admin-feedback-ticket-main p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.65;
+}
+
+.admin-feedback-ticket-main dl {
+  min-width: 320px;
+}
+
+.admin-feedback-form {
+  display: grid;
+  grid-template-columns: 140px 140px minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
 @media (max-width: 900px) {
   .home-hero {
     grid-template-columns: 1fr;
@@ -925,6 +1146,21 @@ input {
   .editor-panel {
     border-right: 0;
     border-bottom: 1px solid var(--line);
+  }
+
+  .feedback-hero,
+  .admin-feedback-form {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-feedback-ticket-main {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-feedback-ticket-main dl {
+    min-width: 0;
+    width: 100%;
   }
 }
 
@@ -1006,7 +1242,12 @@ input {
   }
 
   .admin-stat-grid,
-  .admin-generator-form {
+  .admin-generator-form,
+  .feedback-form-grid,
+  .feedback-result dl,
+  .feedback-ticket dl,
+  .admin-feedback-ticket dl,
+  .feedback-lookup-form {
     grid-template-columns: 1fr;
   }
 }

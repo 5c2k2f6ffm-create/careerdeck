@@ -1,5 +1,4 @@
-import { render, screen } from "@testing-library/react";
-import { within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import AdminDashboardPage from "@/app/admin/page";
@@ -16,6 +15,11 @@ vi.mock("@/lib/admin/require-admin-page", () => ({
   })),
 }));
 
+vi.mock("@/lib/db/connection", () => ({
+  getDatabaseStatus: () => ({ configured: false, message: "DATABASE_URL is not configured." }),
+  getDb: () => null,
+}));
+
 describe("admin pages", () => {
   it("shows a protected admin dashboard without exposing student invite login", async () => {
     render(await AdminDashboardPage());
@@ -26,10 +30,7 @@ describe("admin pages", () => {
       within(screen.getByLabelText("管理员导航")).getByRole("link", {
         name: "邀请码管理",
       }),
-    ).toHaveAttribute(
-      "href",
-      "/admin/invite-codes",
-    );
+    ).toHaveAttribute("href", "/admin/invite-codes");
   });
 
   it("shows admin login setup status before credentials are configured", () => {
@@ -58,6 +59,7 @@ describe("admin pages", () => {
 
     render(await AdminFeedbackPage());
     expect(screen.getByRole("heading", { name: "学生反馈" })).toBeInTheDocument();
+    expect(screen.getByText("查看、回复和关闭学生反馈")).toBeInTheDocument();
 
     render(await AdminSettingsPage());
     expect(screen.getByRole("heading", { name: "系统设置" })).toBeInTheDocument();

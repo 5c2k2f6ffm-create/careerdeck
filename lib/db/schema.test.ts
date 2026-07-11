@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import {
   adminUsers,
   aiUsageRecords,
+  feedbackReplies,
+  feedbackTickets,
   inviteCodeEvents,
   inviteCodes,
   students,
@@ -37,5 +39,21 @@ describe("stage 2 database schema", () => {
     expect(adminUsers.email.name).toBe("email");
     expect(adminUsers.passwordHash.name).toBe("password_hash");
     expect(adminUsers.role.name).toBe("role");
+  });
+
+  it("adds private feedback tickets, replies, and lookup credentials", () => {
+    expect(feedbackTickets.ticketNumber.name).toBe("ticket_number");
+    expect(feedbackTickets.userId.name).toBe("user_id");
+    expect(feedbackTickets.type.name).toBe("type");
+    expect(feedbackTickets.status.name).toBe("status");
+    expect(feedbackTickets.priority.name).toBe("priority");
+    expect(feedbackTickets.lookupTokenHash.name).toBe("lookup_token_hash");
+    expect(feedbackReplies.feedbackId.name).toBe("feedback_id");
+    expect(feedbackReplies.isInternal.name).toBe("is_internal");
+    expect(migrationSql).toContain("CREATE TABLE feedback_tickets");
+    expect(migrationSql).toContain("ticket_number varchar(32) NOT NULL UNIQUE");
+    expect(migrationSql).toContain("lookup_token_hash varchar(80) NOT NULL");
+    expect(migrationSql).toContain("CREATE TABLE feedback_replies");
+    expect(migrationSql).toContain("CREATE TABLE feedback_attachments");
   });
 });

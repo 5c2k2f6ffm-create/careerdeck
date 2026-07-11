@@ -18,6 +18,7 @@ const htmlRoutes = [
   { path: "/dashboard", marker: "resume-grid" },
   { path: "/editor/campus-internship", marker: "editor-layout" },
   { path: "/invite", marker: "invite-page" },
+  { path: "/feedback", marker: "feedback-page" },
   { path: "/admin/login", marker: "admin-login-page" },
 ];
 
@@ -112,6 +113,13 @@ async function verifyApis() {
     );
   }
 
+  const feedbackAdminResponse = await fetch(`${baseUrl}/api/admin/feedback`);
+  if (feedbackAdminResponse.status !== 401) {
+    throw new Error(
+      `/api/admin/feedback should reject anonymous requests, got HTTP ${feedbackAdminResponse.status}.`,
+    );
+  }
+
   const loginResponse = await fetch(`${baseUrl}/api/admin/login`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -161,6 +169,15 @@ async function verifyApis() {
   if (aiBody.includes("OPENAI_API_KEY") || aiBody.includes("Authorization")) {
     throw new Error("/api/ai/resume leaked OpenAI server-only details.");
   }
+
+  const invalidFeedbackResponse = await fetch(`${baseUrl}/api/feedback`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ type: "bug", title: "", content: "" }),
+  });
+  if (invalidFeedbackResponse.status !== 400) {
+    throw new Error(`/api/feedback should reject empty feedback, got ${invalidFeedbackResponse.status}.`);
+  }
 }
 
 try {
@@ -170,7 +187,7 @@ try {
   await verifyApis();
 
   console.log(
-    `Verified ${htmlRoutes.length} public routes, ${protectedAdminRoutes.length} protected admin redirects, and 6 API checks at ${baseUrl}.`,
+    `Verified ${htmlRoutes.length} public routes, ${protectedAdminRoutes.length} protected admin redirects, and 8 API checks at ${baseUrl}.`,
   );
 } finally {
   if (!child.killed) {

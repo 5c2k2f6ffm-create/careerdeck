@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
+import { AdminShell } from "@/components/admin/admin-shell";
 import { safeOpenAiKeyStatus } from "@/lib/admin/admin-auth";
 import { requireAdminPage } from "@/lib/admin/require-admin-page";
-import { AdminShell } from "@/components/admin/admin-shell";
 
 export const metadata: Metadata = {
   title: "系统设置",
@@ -22,11 +22,11 @@ export default async function AdminSettingsPage() {
         </div>
         <div>
           <span>允许模型</span>
-          <strong>阶段 3 配置</strong>
+          <strong>服务端配置</strong>
         </div>
         <div>
           <span>单次最大 tokens</span>
-          <strong>阶段 3 配置</strong>
+          <strong>服务端配置</strong>
         </div>
       </div>
     </AdminShell>

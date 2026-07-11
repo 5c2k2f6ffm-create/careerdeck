@@ -14,8 +14,7 @@ export default async function AdminAiUsagePage() {
     <AdminShell eyebrow="AI usage" title="AI 使用记录">
       <div className="admin-panel">
         <p>
-          阶段 2 已建立 ai_usage_records 表结构。AI 服务端代理、三次额度和事务扣减将在阶段 3
-          接入。
+          ai_usage_records 表已经记录 AI 请求状态、模型、token 和 requestId。后续可以在这里继续扩展筛选、统计和成本估算。
         </p>
       </div>
     </AdminShell>

@@ -25,20 +25,19 @@ export default async function AdminDashboardPage() {
         <section className="admin-card">
           <span>今日 AI 请求数</span>
           <strong>0</strong>
-          <p>AI 代理将在阶段 3 接入。</p>
+          <p>AI 代理和三次额度扣减已在阶段 3 接入。</p>
         </section>
         <section className="admin-card">
           <span>反馈待处理</span>
           <strong>0</strong>
-          <p>反馈平台将在阶段 4 接入。</p>
+          <p>学生反馈平台已在阶段 4 接入。</p>
         </section>
       </div>
 
       <div className="admin-panel">
-        <h2>阶段 2 范围</h2>
+        <h2>后台范围</h2>
         <p>
-          管理端使用独立管理员会话，不允许学生邀请码进入后台。当前页面展示数据库和权限基础，
-          真实邀请码持久化需要配置 DATABASE_URL 并执行迁移。
+          管理端使用独立管理员会话，不接受学生邀请码登录。当前后台集中处理邀请码、AI 使用记录、学生反馈和系统设置。
         </p>
         <Link className="button button-primary" href="/admin/invite-codes">
           邀请码管理
