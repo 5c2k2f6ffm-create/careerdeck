@@ -11,16 +11,18 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("EditorPage", () => {
-  it("shows a read-only editor structure for a known demonstration resume", async () => {
+  it("shows the independent resume studio for a known demonstration resume", async () => {
     const page = await EditorPage({
       params: Promise.resolve({ id: "campus-internship" }),
     });
 
     render(page);
 
-    expect(screen.getByText("内容结构")).toBeInTheDocument();
-    expect(screen.getByText("简历预览")).toBeInTheDocument();
-    expect(screen.getByText("只读结构预览")).toBeInTheDocument();
+    expect(screen.getByText("制作简历")).toBeInTheDocument();
+    expect(screen.getByText("实时预览")).toBeInTheDocument();
+    expect(screen.getByText("张同学")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "AI 优化入口" })).toBeInTheDocument();
+    expect(screen.queryByText(/阶段 1/)).not.toBeInTheDocument();
   });
 
   it("sends unknown resume ids to the not-found screen", async () => {

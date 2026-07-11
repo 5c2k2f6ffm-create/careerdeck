@@ -22,7 +22,7 @@ export default function HomePage() {
       <section className="home-hero page-shell">
         <div className="home-hero-copy">
           <p className="eyebrow">CareerDeck 学生简历工具</p>
-          <h1>免费完成简历，从模板开始。</h1>
+          <h1>免费完成简历，从模板开始</h1>
           <p className="hero-description">
             选择适合校招、实习与升学申请的简历模板，整理经历并建立清晰的求职材料。核心模板、编辑、保存和导出功能始终免费。
           </p>

@@ -12,8 +12,10 @@ export default function TemplatesPage() {
     <main className="page-shell route-page">
       <header className="route-heading">
         <p className="eyebrow">简历模板库</p>
-        <h1>选择适合投递场景的简历结构</h1>
-        <p>模板只区分内容组织和视觉结构，不设置付费模板或导出限制。</p>
+        <h1>选择真实可预览、可进入制作流程的简历结构。</h1>
+        <p>
+          模板现在由独立 Resume Studio 模块管理。已上线模板可以直接进入制作页；规划模板展示方向，后续可逐步补成完整 renderer。
+        </p>
       </header>
       <TemplateFilter templates={resumeTemplates} />
     </main>

@@ -3,72 +3,51 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { findDemoResume } from "@/data/demo-resumes";
+import { ResumeStudio } from "@/features/resume-studio/resume-studio";
+import {
+  getLiveResumeStudioTemplates,
+  getResumeStudioTemplate,
+} from "@/features/resume-studio/template-catalog";
 
 export const metadata: Metadata = {
-  title: "简历结构预览",
+  title: "制作简历",
 };
 
-export default async function EditorPage({
-  params,
-}: {
+type EditorPageProps = {
   params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const resume =
-    id === "new"
-      ? {
-          id: "new",
-          title: "新简历",
-          templateId: "professional",
-          updatedLabel: "阶段 1 页面框架",
-          theme: "light" as const,
-          summary: "选择模板后将在后续阶段进入实际编辑流程。",
-        }
-      : findDemoResume(id);
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
 
-  if (!resume) {
+function firstSearchParam(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export default async function EditorPage({ params, searchParams }: EditorPageProps) {
+  const { id } = await params;
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const templateFromQuery = firstSearchParam(resolvedSearchParams.template);
+  const demoResume = id === "new" ? null : findDemoResume(id);
+
+  if (id !== "new" && !demoResume) {
     notFound();
   }
 
+  const selectedTemplate = getResumeStudioTemplate(templateFromQuery ?? demoResume?.templateId);
+  const liveTemplates = getLiveResumeStudioTemplates();
+
   return (
-    <main className="editor-shell">
+    <main className="editor-shell editor-layout">
       <header className="editor-toolbar">
         <div>
-          <p className="eyebrow">只读结构预览</p>
-          <h1>{resume.title}</h1>
+          <p className="eyebrow">独立制作模块</p>
+          <h1>{id === "new" ? "新建简历" : demoResume?.title}</h1>
         </div>
         <Link className="button button-secondary" href="/dashboard">
           返回工作台
         </Link>
       </header>
 
-      <div className="editor-layout">
-        <section className="editor-panel" aria-labelledby="content-structure-title">
-          <h2 id="content-structure-title">内容结构</h2>
-          <p>{resume.summary}</p>
-          <div className="editor-section-list">
-            <span>基本信息</span>
-            <span>教育经历</span>
-            <span>实习经历</span>
-            <span>项目经历</span>
-            <span>技能与证书</span>
-          </div>
-          <p className="editor-note">
-            阶段 1 不提供内容编辑、保存、导出或 AI 操作。
-          </p>
-        </section>
-
-        <section className="editor-preview" aria-labelledby="resume-preview-title">
-          <h2 id="resume-preview-title">简历预览</h2>
-          <article className="resume-paper">
-            <strong>{resume.title}</strong>
-            <span />
-            <span />
-            <span />
-            <span />
-          </article>
-        </section>
-      </div>
+      <ResumeStudio template={selectedTemplate} templates={liveTemplates} />
     </main>
   );
 }

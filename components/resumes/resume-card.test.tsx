@@ -29,10 +29,10 @@ describe("ResumeCard", () => {
     );
 
     expect(
-      screen.getByRole("link", { name: "查看校招实习简历结构" }),
+      screen.getByRole("link", { name: "编辑校招实习简历" }),
     ).toHaveAttribute("href", "/editor/campus-internship");
     expect(
-      screen.getByRole("link", { name: "查看产品项目简历结构" }),
+      screen.getByRole("link", { name: "编辑产品项目简历" }),
     ).toHaveAttribute("href", "/editor/product-portfolio");
   });
 });

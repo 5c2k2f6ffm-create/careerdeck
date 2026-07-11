@@ -1,15 +1,12 @@
 import Link from "next/link";
 
+import { ResumeTemplatePreview } from "@/features/resume-studio/template-preview";
 import type { ResumeTemplate } from "@/lib/template-schema";
 
 export function TemplateCard({ template }: { template: ResumeTemplate }) {
   return (
     <article className="template-card">
-      <div className={`template-preview template-preview-${template.preview}`}>
-        <span className="template-preview-line template-preview-line-wide" />
-        <span className="template-preview-line" />
-        <span className="template-preview-line template-preview-line-short" />
-      </div>
+      <ResumeTemplatePreview template={template} compact />
 
       <div className="template-card-copy">
         <div className="template-card-heading">

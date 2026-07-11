@@ -22,9 +22,9 @@ export function ResumeCard({ resume }: { resume: ResumeCardModel }) {
       <Link
         className="text-link"
         href={`/editor/${resume.id}`}
-        aria-label={`查看${resume.title}结构`}
+        aria-label={`编辑${resume.title}`}
       >
-        查看结构
+        继续编辑
       </Link>
     </article>
   );
