@@ -3,12 +3,14 @@ import { z } from "zod";
 
 import { adminCookieName } from "@/lib/admin/admin-auth";
 import { validateAdminSessionToken } from "@/lib/admin/admin-session";
-import { getDatabaseStatus } from "@/lib/db/connection";
+import { getDatabaseStatus, getDb } from "@/lib/db/connection";
 import { readCookie } from "@/lib/http/cookies";
+import { createInviteCodeBatch } from "@/lib/invite-codes/invite-code-admin";
 import {
-  createInviteCodeBatch,
-  summarizeInviteCodes,
-} from "@/lib/invite-codes/invite-code-admin";
+  type InviteCodeStoreDb,
+  getInviteCodeAdminState,
+  insertInviteCodeBatch,
+} from "@/lib/invite-codes/invite-code-store";
 
 const generateSchema = z.object({
   count: z.number().int().min(1).max(50).default(1),
@@ -17,6 +19,10 @@ const generateSchema = z.object({
   note: z.string().max(500).optional(),
   expiresAt: z.string().datetime().nullable().optional(),
 });
+
+function toInviteCodeStoreDb(db: ReturnType<typeof getDb>) {
+  return db as InviteCodeStoreDb | null;
+}
 
 async function requireAdmin(request: Request) {
   const token = readCookie(request.headers.get("cookie"), adminCookieName);
@@ -35,10 +41,13 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
+  const db = toInviteCodeStoreDb(getDb());
+  const state = await getInviteCodeAdminState(db);
+
   return NextResponse.json({
     database: getDatabaseStatus(),
-    summary: summarizeInviteCodes([]),
-    inviteCodes: [],
+    summary: state.summary,
+    inviteCodes: state.rows,
   });
 }
 
@@ -59,7 +68,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_request" }, { status: 400 });
   }
 
-  const generated = createInviteCodeBatch({
+  const db = toInviteCodeStoreDb(getDb());
+  const generatedBatch = createInviteCodeBatch({
     count: parsed.data.count,
     totalUses: parsed.data.totalUses,
     assignedName: parsed.data.assignedName ?? null,
@@ -67,7 +77,13 @@ export async function POST(request: Request) {
     expiresAt: parsed.data.expiresAt ?? null,
     createdBy: session.adminUserId,
     hashSecret: process.env.CAREERDECK_INVITE_HASH_SECRET ?? "stage-2-preview-secret",
-  }).map((item) => ({
+  });
+
+  if (db) {
+    await insertInviteCodeBatch(db, generatedBatch);
+  }
+
+  const generated = generatedBatch.map((item) => ({
     plainCode: item.plainCode,
     codePreview: item.record.codePreview,
     totalUses: item.record.totalUses,
@@ -78,9 +94,11 @@ export async function POST(request: Request) {
     {
       database: getDatabaseStatus(),
       generated,
-      persisted: false,
-      message: "DATABASE_URL 未配置，当前仅生成本次响应可见的邀请码预览。",
+      persisted: Boolean(db),
+      message: db
+        ? "邀请码已写入数据库。"
+        : "DATABASE_URL 未配置，当前仅生成本次响应可见的邀请码预览。",
     },
-    { status: 202 },
+    { status: db ? 201 : 202 },
   );
 }
