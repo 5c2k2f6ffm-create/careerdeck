@@ -19,6 +19,31 @@ describe("POST /api/feedback", () => {
     expect(body.error).toBe("invalid_request");
   });
 
+  it("rejects unsupported screenshot metadata before creating feedback", async () => {
+    vi.resetModules();
+    const { POST } = await import("@/app/api/feedback/route");
+
+    const response = await POST(
+      new Request("http://localhost/api/feedback", {
+        method: "POST",
+        body: JSON.stringify({
+          type: "bug",
+          title: "Page issue",
+          content: "The button does not respond.",
+          screenshot: {
+            fileName: "issue.pdf",
+            fileType: "application/pdf",
+            fileSize: 20_000,
+          },
+        }),
+      }),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.error).toBe("unsupported_file_type");
+  });
+
   it("returns a student-safe ticket number and lookup token", async () => {
     vi.resetModules();
     vi.stubEnv("CAREERDECK_FEEDBACK_LOOKUP_SECRET", "lookup-secret");

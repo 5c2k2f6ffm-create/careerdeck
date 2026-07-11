@@ -116,6 +116,12 @@ CREATE TABLE feedback_attachments (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE feedback_ticket_counters (
+  ticket_date varchar(8) PRIMARY KEY,
+  last_sequence integer NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE INDEX invite_codes_status_idx ON invite_codes(status);
 CREATE INDEX invite_codes_user_id_idx ON invite_codes(user_id);
 CREATE INDEX invite_code_events_invite_code_id_idx ON invite_code_events(invite_code_id);

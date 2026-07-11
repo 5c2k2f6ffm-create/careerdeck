@@ -3,6 +3,10 @@ import { NextResponse } from "next/server";
 import { adminCookieName } from "@/lib/admin/admin-auth";
 import { validateAdminSessionToken } from "@/lib/admin/admin-session";
 import { getDatabaseStatus, getDb } from "@/lib/db/connection";
+import {
+  createFeedbackCsv,
+  filterAdminFeedbackTickets,
+} from "@/lib/feedback/feedback-admin-filters";
 import { listAdminFeedbackTickets, type FeedbackDb } from "@/lib/feedback/feedback-store";
 import { readCookie } from "@/lib/http/cookies";
 
@@ -24,9 +28,24 @@ export async function GET(request: Request) {
 
   const db = getDb() as FeedbackDb | null;
   const tickets = await listAdminFeedbackTickets(db);
+  const url = new URL(request.url);
+  const filteredTickets = filterAdminFeedbackTickets(tickets, {
+    status: url.searchParams.get("status"),
+    type: url.searchParams.get("type"),
+    q: url.searchParams.get("q"),
+  });
+
+  if (url.searchParams.get("format") === "csv") {
+    return new NextResponse(createFeedbackCsv(filteredTickets), {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="careerdeck-feedback.csv"',
+      },
+    });
+  }
 
   return NextResponse.json({
     database: getDatabaseStatus(),
-    tickets,
+    tickets: filteredTickets,
   });
 }

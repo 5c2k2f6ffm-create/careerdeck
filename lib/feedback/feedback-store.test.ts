@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { hashFeedbackLookupToken } from "@/lib/feedback/feedback-security";
+import { createTicketNumber, hashFeedbackLookupToken } from "@/lib/feedback/feedback-security";
 import {
   createFeedbackTicket,
   getStudentFeedbackTicket,
@@ -77,6 +77,82 @@ describe("feedback database store", () => {
     expect(JSON.stringify(payloads)).toContain("sha256:");
     expect(JSON.stringify(payloads)).not.toContain('"lookupToken":');
     expect(JSON.stringify(payloads)).not.toContain(result.lookupToken);
+  });
+
+  it("uses a database-backed daily counter for generated ticket numbers", async () => {
+    const payloads: unknown[] = [];
+    const db: FeedbackDb = {
+      select: vi.fn(() => ({
+        from: vi.fn(() => ({
+          where: vi.fn(() => ({
+            limit: vi.fn(async () => [{ id: "student-1", anonymousId: "stu_abc" }]),
+          })),
+        })),
+      })),
+      insert: vi
+        .fn()
+        .mockReturnValueOnce({
+          values: vi.fn(() => ({
+            onConflictDoUpdate: vi.fn(() => ({
+              returning: vi.fn(async () => [{ ticketDate: "20260710", lastSequence: 13 }]),
+            })),
+          })),
+        })
+        .mockReturnValueOnce({
+          values: vi.fn((payload) => {
+            payloads.push(payload);
+            const ticketNumber =
+              typeof payload === "object" && payload && "ticketNumber" in payload
+                ? String(payload.ticketNumber)
+                : createTicketNumber(new Date("2026-07-10T08:00:00.000Z"), 13);
+
+            return {
+              returning: vi.fn(async () => [
+                {
+                  id: "feedback-1",
+                  ticketNumber,
+                  type: "bug",
+                  title: "Page issue",
+                  content: "Button does not respond.",
+                  contact: null,
+                  relatedPage: "/invite",
+                  status: "pending",
+                  priority: "normal",
+                  createdAt: new Date("2026-07-10T08:00:00.000Z"),
+                  updatedAt: new Date("2026-07-10T08:00:00.000Z"),
+                  resolvedAt: null,
+                },
+              ]),
+            };
+          }),
+        }),
+      update: vi.fn(() => ({
+        set: vi.fn(() => ({
+          where: vi.fn(() => ({
+            returning: vi.fn(async () => []),
+          })),
+        })),
+      })),
+    };
+
+    const result = await createFeedbackTicket({
+      db,
+      anonymousId: "stu_abc",
+      lookupSecret: "secret",
+      input: {
+        type: "bug",
+        title: "Page issue",
+        content: "Button does not respond.",
+      },
+      now: new Date("2026-07-10T08:00:00.000Z"),
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+    expect(result.ticket.ticketNumber).toBe("FB-20260710-0013");
+    expect(JSON.stringify(payloads)).toContain("FB-20260710-0013");
   });
 
   it("does not expose internal notes or internal replies to students", async () => {

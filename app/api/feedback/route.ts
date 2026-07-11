@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { getDb } from "@/lib/db/connection";
+import { validateFeedbackAttachment } from "@/lib/feedback/feedback-security";
 import { createFeedbackTicket, type FeedbackDb } from "@/lib/feedback/feedback-store";
 import { createHttpOnlyCookie, readCookie } from "@/lib/http/cookies";
 import {
@@ -23,6 +24,13 @@ const feedbackSchema = z.object({
   relatedPage: z.string().trim().max(1000).optional(),
   resumeId: z.string().trim().max(120).optional(),
   aiUsageRecordId: z.string().trim().max(120).optional(),
+  screenshot: z
+    .object({
+      fileName: z.string().trim().min(1).max(255),
+      fileType: z.string().trim().min(1).max(120),
+      fileSize: z.number().int().positive(),
+    })
+    .optional(),
 });
 
 function resolveStudentId(request: Request) {
@@ -66,6 +74,21 @@ export async function POST(request: Request) {
     );
   }
 
+  const attachmentValidation = validateFeedbackAttachment(parsed.data.screenshot);
+
+  if (!attachmentValidation.ok) {
+    return NextResponse.json(
+      {
+        error: attachmentValidation.error,
+        message:
+          attachmentValidation.error === "file_too_large"
+            ? "截图不能超过 4MB。"
+            : "截图仅支持 PNG、JPG 或 WebP 格式。",
+      },
+      { status: 400 },
+    );
+  }
+
   const student = resolveStudentId(request);
   const retryAfter = getFeedbackRateLimitRetryAfter(student.anonymousId);
 
@@ -88,7 +111,15 @@ export async function POST(request: Request) {
     db: getDb() as FeedbackDb | null,
     anonymousId: student.anonymousId,
     lookupSecret: feedbackLookupSecret(),
-    input: parsed.data,
+    input: {
+      type: parsed.data.type,
+      title: parsed.data.title,
+      content: parsed.data.content,
+      contact: parsed.data.contact,
+      relatedPage: parsed.data.relatedPage,
+      resumeId: parsed.data.resumeId,
+      aiUsageRecordId: parsed.data.aiUsageRecordId,
+    },
   });
 
   if (!result.ok) {

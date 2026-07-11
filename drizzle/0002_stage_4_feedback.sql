@@ -64,6 +64,12 @@ CREATE TABLE IF NOT EXISTS feedback_attachments (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS feedback_ticket_counters (
+  ticket_date varchar(8) PRIMARY KEY,
+  last_sequence integer NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE INDEX IF NOT EXISTS feedback_tickets_user_id_idx ON feedback_tickets(user_id);
 CREATE INDEX IF NOT EXISTS feedback_tickets_status_idx ON feedback_tickets(status);
 CREATE INDEX IF NOT EXISTS feedback_tickets_type_idx ON feedback_tickets(type);

@@ -1,6 +1,6 @@
-import { and, desc, eq, gte, lt } from "drizzle-orm";
+import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 
-import { feedbackReplies, feedbackTickets, students } from "@/lib/db/schema";
+import { feedbackReplies, feedbackTicketCounters, feedbackTickets, students } from "@/lib/db/schema";
 import {
   createFeedbackLookupToken,
   createTicketNumber,
@@ -56,6 +56,11 @@ type FeedbackReplyRecord = {
   updatedAt: Date | string;
 };
 
+type FeedbackCounterRecord = {
+  ticketDate: string;
+  lastSequence: number;
+};
+
 export type FeedbackDb = {
   select: () => {
     from: (table: unknown) => {
@@ -77,6 +82,9 @@ export type FeedbackDb = {
 
 type InsertResult = {
   onConflictDoNothing?: () => {
+    returning: () => Promise<unknown[]>;
+  };
+  onConflictDoUpdate?: (config: unknown) => {
     returning: () => Promise<unknown[]>;
   };
   returning?: () => Promise<unknown[]>;
@@ -135,6 +143,7 @@ function toAdminTicket(record: FeedbackTicketRecord) {
   };
 }
 
+export type StudentFeedbackTicketView = ReturnType<typeof toStudentTicket>;
 export type AdminFeedbackTicketView = ReturnType<typeof toAdminTicket>;
 
 async function callReturning(result: unknown) {
@@ -143,6 +152,28 @@ async function callReturning(result: unknown) {
 
 async function callOnConflictReturning(result: unknown) {
   return ((result as InsertResult).onConflictDoNothing?.().returning() ?? []) as Promise<unknown[]>;
+}
+
+async function callCounterUpsertReturning(result: unknown) {
+  return (
+    (result as InsertResult)
+      .onConflictDoUpdate?.({
+        target: feedbackTicketCounters.ticketDate,
+        set: {
+          lastSequence: sql`${feedbackTicketCounters.lastSequence} + 1`,
+          updatedAt: new Date(),
+        },
+      })
+      .returning() ?? []
+  ) as Promise<unknown[]>;
+}
+
+function ticketDateKey(now: Date) {
+  const year = now.getUTCFullYear();
+  const month = String(now.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(now.getUTCDate()).padStart(2, "0");
+
+  return `${year}${month}${day}`;
 }
 
 async function findStudentByAnonymousId(db: FeedbackDb, anonymousId: string) {
@@ -169,6 +200,19 @@ async function ensureStudent(db: FeedbackDb, anonymousId: string) {
 }
 
 async function nextTicketSequence(db: FeedbackDb, now: Date) {
+  const ticketDate = ticketDateKey(now);
+  const counterRows = (await callCounterUpsertReturning(
+    db.insert(feedbackTicketCounters).values({
+      ticketDate,
+      lastSequence: 1,
+      updatedAt: new Date(),
+    }),
+  )) as FeedbackCounterRecord[];
+
+  if (typeof counterRows[0]?.lastSequence === "number") {
+    return counterRows[0].lastSequence;
+  }
+
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const end = new Date(start);
   end.setUTCDate(end.getUTCDate() + 1);

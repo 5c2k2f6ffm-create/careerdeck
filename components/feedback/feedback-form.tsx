@@ -24,6 +24,31 @@ const feedbackTypes = [
   { value: "other", label: "其他" },
 ];
 
+const allowedScreenshotTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
+const screenshotMaxBytes = 4 * 1024 * 1024;
+
+function getScreenshotMetadata(file: FormDataEntryValue | null) {
+  if (!(file instanceof File) || file.size === 0) {
+    return null;
+  }
+
+  if (!allowedScreenshotTypes.has(file.type)) {
+    return { error: "截图仅支持 PNG、JPG 或 WebP 格式。" };
+  }
+
+  if (file.size > screenshotMaxBytes) {
+    return { error: "截图不能超过 4MB。" };
+  }
+
+  return {
+    value: {
+      fileName: file.name,
+      fileType: file.type,
+      fileSize: file.size,
+    },
+  };
+}
+
 export function FeedbackForm() {
   const [state, setState] = useState<FeedbackSubmitState>("idle");
   const [message, setMessage] = useState("");
@@ -37,7 +62,16 @@ export function FeedbackForm() {
     setTicketNumber("");
     setLookupToken("");
 
-    const formData = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const screenshot = getScreenshotMetadata(formData.get("screenshot"));
+
+    if (screenshot?.error) {
+      setState("error");
+      setMessage(screenshot.error);
+      return;
+    }
+
     const browserPage = typeof window === "undefined" ? "" : window.location.pathname;
     const response = await fetch("/api/feedback", {
       method: "POST",
@@ -52,6 +86,7 @@ export function FeedbackForm() {
         relatedPage: String(formData.get("relatedPage") ?? "").trim() || browserPage || undefined,
         resumeId: String(formData.get("resumeId") ?? "").trim() || undefined,
         aiUsageRecordId: String(formData.get("aiUsageRecordId") ?? "").trim() || undefined,
+        screenshot: screenshot?.value,
       }),
     });
     const body = (await response.json().catch(() => null)) as FeedbackResponse | null;
@@ -62,7 +97,7 @@ export function FeedbackForm() {
       return;
     }
 
-    event.currentTarget.reset();
+    form.reset();
     setState("success");
     setTicketNumber(body.ticket.ticketNumber);
     setLookupToken(body.lookupToken);
@@ -120,6 +155,12 @@ export function FeedbackForm() {
             <input name="aiUsageRecordId" type="text" maxLength={120} />
           </label>
         </div>
+
+        <label>
+          截图（可选）
+          <input name="screenshot" type="file" accept="image/png,image/jpeg,image/webp" />
+          <span className="feedback-help">仅支持 PNG、JPG、WebP，最大 4MB。当前阶段先校验文件限制，部署对象存储后再保存文件。</span>
+        </label>
 
         <button className="button button-primary" type="submit" disabled={state === "submitting"}>
           {state === "submitting" ? "提交中" : "提交反馈"}

@@ -63,7 +63,7 @@ export function FeedbackAdminBoard({
   }
 
   if (!tickets.length) {
-    return <div className="admin-panel">暂无学生反馈。</div>;
+    return <div className="admin-panel">当前筛选条件下暂无学生反馈。</div>;
   }
 
   return (
@@ -95,6 +95,14 @@ export function FeedbackAdminBoard({
               <div>
                 <dt>相关页面</dt>
                 <dd>{ticket.relatedPage ?? "未记录"}</dd>
+              </div>
+              <div>
+                <dt>简历 ID</dt>
+                <dd>{ticket.resumeId ?? "未关联"}</dd>
+              </div>
+              <div>
+                <dt>AI 记录</dt>
+                <dd>{ticket.aiUsageRecordId ?? "未关联"}</dd>
               </div>
             </dl>
           </div>

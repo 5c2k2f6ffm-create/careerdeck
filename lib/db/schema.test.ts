@@ -5,6 +5,7 @@ import {
   adminUsers,
   aiUsageRecords,
   feedbackReplies,
+  feedbackTicketCounters,
   feedbackTickets,
   inviteCodeEvents,
   inviteCodes,
@@ -50,10 +51,13 @@ describe("stage 2 database schema", () => {
     expect(feedbackTickets.lookupTokenHash.name).toBe("lookup_token_hash");
     expect(feedbackReplies.feedbackId.name).toBe("feedback_id");
     expect(feedbackReplies.isInternal.name).toBe("is_internal");
+    expect(feedbackTicketCounters.ticketDate.name).toBe("ticket_date");
+    expect(feedbackTicketCounters.lastSequence.name).toBe("last_sequence");
     expect(migrationSql).toContain("CREATE TABLE feedback_tickets");
     expect(migrationSql).toContain("ticket_number varchar(32) NOT NULL UNIQUE");
     expect(migrationSql).toContain("lookup_token_hash varchar(80) NOT NULL");
     expect(migrationSql).toContain("CREATE TABLE feedback_replies");
     expect(migrationSql).toContain("CREATE TABLE feedback_attachments");
+    expect(migrationSql).toContain("CREATE TABLE feedback_ticket_counters");
   });
 });

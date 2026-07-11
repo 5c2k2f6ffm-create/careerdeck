@@ -161,6 +161,12 @@ export const feedbackAttachments = pgTable("feedback_attachments", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const feedbackTicketCounters = pgTable("feedback_ticket_counters", {
+  ticketDate: varchar("ticket_date", { length: 8 }).primaryKey(),
+  lastSequence: integer("last_sequence").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type Student = typeof students.$inferSelect;
 export type AdminUser = typeof adminUsers.$inferSelect;
 export type InviteCode = typeof inviteCodes.$inferSelect;
