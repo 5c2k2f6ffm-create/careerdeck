@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 
 import { AdminShell } from "@/components/admin/admin-shell";
+import { requireAdminPage } from "@/lib/admin/require-admin-page";
 import { getDatabaseStatus } from "@/lib/db/connection";
 
 export const metadata: Metadata = {
   title: "邀请码管理",
 };
 
-export default function AdminInviteCodesPage() {
+export default async function AdminInviteCodesPage() {
+  await requireAdminPage();
+
   const database = getDatabaseStatus();
 
   return (

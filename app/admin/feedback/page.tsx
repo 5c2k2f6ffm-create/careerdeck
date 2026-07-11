@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 
 import { AdminShell } from "@/components/admin/admin-shell";
+import { requireAdminPage } from "@/lib/admin/require-admin-page";
 
 export const metadata: Metadata = {
   title: "学生反馈",
 };
 
-export default function AdminFeedbackPage() {
+export default async function AdminFeedbackPage() {
+  await requireAdminPage();
+
   return (
     <AdminShell eyebrow="feedback" title="学生反馈">
       <div className="admin-panel">

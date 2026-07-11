@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 
 import { AdminShell } from "@/components/admin/admin-shell";
+import { requireAdminPage } from "@/lib/admin/require-admin-page";
 
 export const metadata: Metadata = {
   title: "AI 使用记录",
 };
 
-export default function AdminAiUsagePage() {
+export default async function AdminAiUsagePage() {
+  await requireAdminPage();
+
   return (
     <AdminShell eyebrow="AI usage" title="AI 使用记录">
       <div className="admin-panel">

@@ -9,9 +9,16 @@ import AdminInviteCodesPage from "@/app/admin/invite-codes/page";
 import AdminLoginPage from "@/app/admin/login/page";
 import AdminSettingsPage from "@/app/admin/settings/page";
 
+vi.mock("@/lib/admin/require-admin-page", () => ({
+  requireAdminPage: vi.fn(async () => ({
+    adminUserId: "owner",
+    role: "owner",
+  })),
+}));
+
 describe("admin pages", () => {
-  it("shows a protected admin dashboard without exposing student invite login", () => {
-    render(<AdminDashboardPage />);
+  it("shows a protected admin dashboard without exposing student invite login", async () => {
+    render(await AdminDashboardPage());
 
     expect(screen.getByRole("heading", { name: "管理员后台" })).toBeInTheDocument();
     expect(screen.getByText("独立管理员身份验证")).toBeInTheDocument();
@@ -37,22 +44,22 @@ describe("admin pages", () => {
     vi.unstubAllEnvs();
   });
 
-  it("shows invite code management with database persistence warning", () => {
-    render(<AdminInviteCodesPage />);
+  it("shows invite code management with database persistence warning", async () => {
+    render(await AdminInviteCodesPage());
 
     expect(screen.getByRole("heading", { name: "邀请码管理" })).toBeInTheDocument();
     expect(screen.getByText("DATABASE_URL is not configured.")).toBeInTheDocument();
     expect(screen.getByText("默认每个邀请码 3 次 AI 使用机会")).toBeInTheDocument();
   });
 
-  it("keeps AI usage, feedback, and settings pages in the protected admin area", () => {
-    render(<AdminAiUsagePage />);
+  it("keeps AI usage, feedback, and settings pages in the protected admin area", async () => {
+    render(await AdminAiUsagePage());
     expect(screen.getByRole("heading", { name: "AI 使用记录" })).toBeInTheDocument();
 
-    render(<AdminFeedbackPage />);
+    render(await AdminFeedbackPage());
     expect(screen.getByRole("heading", { name: "学生反馈" })).toBeInTheDocument();
 
-    render(<AdminSettingsPage />);
+    render(await AdminSettingsPage());
     expect(screen.getByRole("heading", { name: "系统设置" })).toBeInTheDocument();
     expect(screen.getByText("OpenAI API Key")).toBeInTheDocument();
     expect(screen.getByText("未配置")).toBeInTheDocument();

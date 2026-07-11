@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 
 import { safeOpenAiKeyStatus } from "@/lib/admin/admin-auth";
+import { requireAdminPage } from "@/lib/admin/require-admin-page";
 import { AdminShell } from "@/components/admin/admin-shell";
 
 export const metadata: Metadata = {
   title: "系统设置",
 };
 
-export default function AdminSettingsPage() {
+export default async function AdminSettingsPage() {
+  await requireAdminPage();
+
   const openAiKey = safeOpenAiKeyStatus(process.env.OPENAI_API_KEY);
 
   return (

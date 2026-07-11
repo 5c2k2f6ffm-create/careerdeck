@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AdminShell } from "@/components/admin/admin-shell";
+import { requireAdminPage } from "@/lib/admin/require-admin-page";
 import { getDatabaseStatus } from "@/lib/db/connection";
 
 export const metadata: Metadata = {
   title: "管理员后台",
 };
 
-export default function AdminDashboardPage() {
+export default async function AdminDashboardPage() {
+  await requireAdminPage();
+
   const database = getDatabaseStatus();
 
   return (
