@@ -17,6 +17,7 @@ const htmlRoutes = [
   { path: "/templates", marker: "route-heading" },
   { path: "/dashboard", marker: "resume-grid" },
   { path: "/editor/campus-internship", marker: "editor-layout" },
+  { path: "/invite", marker: "invite-page" },
   { path: "/admin/login", marker: "admin-login-page" },
 ];
 
@@ -116,10 +117,49 @@ async function verifyApis() {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ email: "owner@example.com", password: "secret" }),
   });
-  if (loginResponse.status !== 503) {
+
+  if (![401, 503].includes(loginResponse.status)) {
     throw new Error(
-      `/api/admin/login should be unavailable before owner credentials are configured, got HTTP ${loginResponse.status}.`,
+      `/api/admin/login should either reject invalid credentials or report missing config, got HTTP ${loginResponse.status}.`,
     );
+  }
+
+  const loginBody = await loginResponse.text();
+  if (
+    loginBody.includes("CAREERDECK_SESSION_SECRET") ||
+    loginBody.includes("CAREERDECK_OWNER_PASSWORD_HASH") ||
+    loginBody.includes("OPENAI_API_KEY")
+  ) {
+    throw new Error("/api/admin/login leaked server-only environment details.");
+  }
+
+  const inviteStatusResponse = await fetch(`${baseUrl}/api/invite/status`);
+  const inviteStatusBody = await inviteStatusResponse.json();
+  if (!inviteStatusResponse.ok || !inviteStatusBody.student?.anonymousId?.startsWith("stu_")) {
+    throw new Error("/api/invite/status did not issue a server-owned student identity.");
+  }
+
+  const badInviteResponse = await fetch(`${baseUrl}/api/invite/activate`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ code: "1234" }),
+  });
+  if (badInviteResponse.status !== 400) {
+    throw new Error(`/api/invite/activate should reject malformed codes, got ${badInviteResponse.status}.`);
+  }
+
+  const aiResponse = await fetch(`${baseUrl}/api/ai/resume`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ feature: "resume_draft", input: "请优化这段校园经历。" }),
+  });
+  if (aiResponse.status !== 503) {
+    throw new Error(`/api/ai/resume should require database-backed quota locally, got ${aiResponse.status}.`);
+  }
+
+  const aiBody = await aiResponse.text();
+  if (aiBody.includes("OPENAI_API_KEY") || aiBody.includes("Authorization")) {
+    throw new Error("/api/ai/resume leaked OpenAI server-only details.");
   }
 }
 
@@ -130,7 +170,7 @@ try {
   await verifyApis();
 
   console.log(
-    `Verified ${htmlRoutes.length} public routes, ${protectedAdminRoutes.length} protected admin redirects, and 3 API checks at ${baseUrl}.`,
+    `Verified ${htmlRoutes.length} public routes, ${protectedAdminRoutes.length} protected admin redirects, and 6 API checks at ${baseUrl}.`,
   );
 } finally {
   if (!child.killed) {

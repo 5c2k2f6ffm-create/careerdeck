@@ -19,6 +19,10 @@ describe("SiteHeader", () => {
       "href",
       "/dashboard",
     );
+    expect(screen.getByRole("link", { name: "邀请码" })).toHaveAttribute(
+      "href",
+      "/invite",
+    );
     expect(screen.getByRole("link", { name: "新建简历" })).toHaveAttribute(
       "href",
       "/editor/new",

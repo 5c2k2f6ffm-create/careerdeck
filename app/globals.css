@@ -124,6 +124,122 @@ input {
   font-size: 13px;
 }
 
+.invite-page {
+  padding-block: 64px;
+}
+
+.invite-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 430px);
+  gap: 40px;
+  align-items: start;
+}
+
+.invite-hero h1 {
+  max-width: 760px;
+  margin: 0;
+  font-size: clamp(36px, 5vw, 58px);
+  line-height: 1.1;
+}
+
+.invite-hero p {
+  max-width: 680px;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+
+.invite-card,
+.invite-faq {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.invite-card {
+  display: grid;
+  gap: 18px;
+  padding: 24px;
+}
+
+.invite-status-row {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.invite-status-row h2 {
+  margin: 0;
+}
+
+.invite-status-row strong {
+  display: inline-flex;
+  min-width: 72px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-muted);
+}
+
+.invite-message,
+.invite-note,
+.invite-faq p {
+  color: var(--text-muted);
+  line-height: 1.65;
+}
+
+.invite-form {
+  display: grid;
+  gap: 14px;
+}
+
+.invite-form label {
+  display: grid;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.invite-form input {
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 0 12px;
+  background: var(--surface);
+}
+
+.invite-error {
+  color: #b42318;
+  font-weight: 700;
+}
+
+.invite-success {
+  color: #087443;
+  font-weight: 700;
+}
+
+.invite-faq {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 32px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.invite-faq > div {
+  min-height: 180px;
+  padding: 22px;
+  background: var(--surface);
+}
+
+.invite-faq h2,
+.invite-faq h3 {
+  margin: 0 0 10px;
+}
+
 .template-card,
 .resume-card {
   display: grid;

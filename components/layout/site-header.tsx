@@ -3,6 +3,7 @@ import Link from "next/link";
 const navigation = [
   { href: "/templates", label: "模板库" },
   { href: "/dashboard", label: "我的简历" },
+  { href: "/invite", label: "邀请码" },
 ];
 
 export function SiteHeader() {
