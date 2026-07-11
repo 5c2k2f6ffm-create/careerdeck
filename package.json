@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "verify:legacy": "node scripts/verify-legacy.mjs",
-    "verify": "npm run verify:legacy && npm run typecheck && npm run lint && npm run test && npm run build"
+    "verify:preview": "node scripts/verify-preview.mjs",
+    "verify": "npm run verify:legacy && npm run typecheck && npm run lint && npm run test && npm run build && npm run verify:preview"
   },
   "dependencies": {
     "next": "latest",
