@@ -15,7 +15,10 @@ export default function InvitePage() {
           <p className="eyebrow">CareerDeck 邀请码</p>
           <h1>输入邀请码，获得 3 次免费 AI 简历优化机会</h1>
           <p>
-            所有简历模板、编辑、保存和导出仍然永久免费。AI 功能通过邀请码开放，次数耗尽后只提示联系管理员。
+            所有简历模板、编辑、本地保存和导出仍然永久免费。AI 功能通过邀请码开放，次数耗尽后只提示联系管理员，不出现价格、套餐或支付入口。
+          </p>
+          <p>
+            CareerDeck 默认不保存所有用户生成的简历资料；只有你主动选择云端保存、提交反馈或使用邀请码/AI 功能时，才保存完成该功能所必需的最少信息。
           </p>
         </div>
         <InviteActivationForm />
@@ -32,7 +35,7 @@ export default function InvitePage() {
         </div>
         <div>
           <h3>次数用完后还能继续用简历功能吗？</h3>
-          <p>可以。模板、编辑、保存、PDF、DOCX 和 JSON 导出仍然免费。</p>
+          <p>可以。模板、编辑、本地保存、PDF、DOCX 和 JSON 导出仍然免费。</p>
         </div>
         <div>
           <h3>遇到问题怎么办？</h3>

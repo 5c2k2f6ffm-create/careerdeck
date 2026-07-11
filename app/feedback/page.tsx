@@ -17,6 +17,9 @@ export default function FeedbackPage() {
           <p>
             反馈平台只用于改进公益简历工具，不公开展示其他同学的内容。提交后会生成反馈编号和查询凭证，用于查看处理状态。
           </p>
+          <p>
+            CareerDeck 不会因为反馈而保存你的全部简历资料；表单只记录你主动填写的反馈内容、关联页面和必要的处理记录。
+          </p>
           <Link className="button button-secondary" href="/invite">
             返回邀请码
           </Link>
