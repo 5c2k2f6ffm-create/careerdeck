@@ -27,6 +27,10 @@ body {
     Inter, "SF Pro Display", "Segoe UI", "Microsoft YaHei", sans-serif;
 }
 
+#next-logo {
+  display: none !important;
+}
+
 a {
   color: inherit;
   text-decoration: none;
@@ -837,6 +841,20 @@ input {
   background: #f3f6fb;
 }
 
+.studio-module[draggable="true"] {
+  cursor: grab;
+}
+
+.studio-module[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.studio-module-dragging {
+  color: #0f172a;
+  background: #e8eef8;
+  opacity: 0.72;
+}
+
 .studio-module span {
   width: 16px;
   color: #9aa3b2;
@@ -920,6 +938,12 @@ input {
   font-size: 13px;
 }
 
+.studio-avatar-id-photo {
+  width: 74px;
+  height: 94px;
+  border-radius: 12px;
+}
+
 .studio-segmented {
   display: inline-flex;
   gap: 4px;
@@ -941,8 +965,10 @@ input {
   font-size: 13px;
 }
 
-.studio-segmented button:first-child {
+.studio-segmented button[aria-pressed="true"] {
+  color: #0f172a;
   background: #f3f4f6;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
 }
 
 .studio-form-grid {
@@ -1127,6 +1153,26 @@ input {
 .studio-resume-header span {
   max-width: 260px;
   text-align: right;
+}
+
+.studio-resume-header-inline {
+  margin: 0;
+  border-radius: 8px;
+}
+
+.studio-skill-editor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.studio-skill-editor span {
+  padding: 7px 10px;
+  border: 1px solid #e3e7ee;
+  border-radius: 999px;
+  color: #394150;
+  background: #ffffff;
+  font-size: 13px;
 }
 
 .studio-resume-paper section {

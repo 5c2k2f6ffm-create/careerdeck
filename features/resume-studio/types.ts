@@ -20,6 +20,16 @@ export type ResumeTemplateTheme =
   | "warm"
   | "green";
 
+export type ResumeStudioSectionId =
+  | "profile"
+  | "summary"
+  | "education"
+  | "experience"
+  | "projects"
+  | "skills";
+
+export type ResumeStudioPhotoShape = "circle" | "id-photo";
+
 export type ResumeStudioTemplate = {
   id: string;
   name: string;
