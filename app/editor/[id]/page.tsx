@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { findDemoResume } from "@/data/demo-resumes";
@@ -37,17 +36,11 @@ export default async function EditorPage({ params, searchParams }: EditorPagePro
 
   return (
     <main className="editor-shell editor-layout">
-      <header className="editor-toolbar">
-        <div>
-          <p className="eyebrow">独立制作模块</p>
-          <h1>{id === "new" ? "新建简历" : demoResume?.title}</h1>
-        </div>
-        <Link className="button button-secondary" href="/dashboard">
-          返回工作台
-        </Link>
-      </header>
-
-      <ResumeStudio template={selectedTemplate} templates={liveTemplates} />
+      <ResumeStudio
+        resumeTitle={id === "new" ? "新建简历" : demoResume?.title ?? "新建简历"}
+        template={selectedTemplate}
+        templates={liveTemplates}
+      />
     </main>
   );
 }

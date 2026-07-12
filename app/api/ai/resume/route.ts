@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { runAiRequestWithQuota } from "@/lib/ai/ai-quota";
+import { resumeAiFeatureValues } from "@/lib/ai/ai-feature-registry";
 import {
   callOpenAiForCareerDeck,
   getAiSettings,
@@ -21,7 +22,7 @@ import {
 const studentCookieMaxAge = 60 * 60 * 24 * 365;
 
 const resumeAiSchema = z.object({
-  feature: z.enum(["resume_draft", "experience_rewrite", "jd_match"]),
+  feature: z.enum(resumeAiFeatureValues),
   input: z.string().min(1),
   resumeId: z.string().max(120).optional(),
   requestId: z.string().max(120).optional(),

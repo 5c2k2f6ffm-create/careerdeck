@@ -1,4 +1,4 @@
-type CareerDeckAiFeature = "resume_draft" | "experience_rewrite" | "jd_match";
+import { buildAiPrompt, type ResumeAiFeature } from "@/lib/ai/ai-feature-registry";
 
 export type CareerDeckAiSettings = {
   model: string;
@@ -8,7 +8,7 @@ export type CareerDeckAiSettings = {
 };
 
 export type CareerDeckAiCallInput = {
-  feature: CareerDeckAiFeature;
+  feature: ResumeAiFeature;
   input: string;
   model: string;
   maxOutputTokens: number;
@@ -39,23 +39,6 @@ export function validateAiInputLength(input: string, settings = getAiSettings())
   return input.trim().length > 0 && input.length <= settings.maxInputChars;
 }
 
-function buildPrompt(feature: CareerDeckAiFeature, input: string) {
-  const taskByFeature = {
-    resume_draft: "Create a concise Chinese resume draft from the student's notes.",
-    experience_rewrite: "Rewrite the student's experience into stronger resume bullet points.",
-    jd_match: "Compare the resume notes against the job description and return a concise fit report.",
-  } satisfies Record<CareerDeckAiFeature, string>;
-
-  return [
-    "You are CareerDeck, a free student resume assistant.",
-    "Do not mention paid plans, memberships, purchases, watermarks, or upgrades.",
-    taskByFeature[feature],
-    "Return useful, plain text Chinese output.",
-    "",
-    input,
-  ].join("\n");
-}
-
 export async function callOpenAiForCareerDeck(input: CareerDeckAiCallInput) {
   const apiKey = process.env.OPENAI_API_KEY;
 
@@ -80,7 +63,7 @@ export async function callOpenAiForCareerDeck(input: CareerDeckAiCallInput) {
         messages: [
           {
             role: "user",
-            content: buildPrompt(input.feature, input.input),
+            content: buildAiPrompt(input.feature, input.input),
           },
         ],
       }),

@@ -18,10 +18,12 @@ describe("EditorPage", () => {
 
     render(page);
 
-    expect(screen.getByText("制作简历")).toBeInTheDocument();
-    expect(screen.getByText("实时预览")).toBeInTheDocument();
+    expect(screen.getByText("Resume Studio")).toBeInTheDocument();
+    expect(screen.getByText("预览")).toBeInTheDocument();
     expect(screen.getByText("张同学")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "AI 优化入口" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "AI 优化" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "JD 匹配" })).toBeInTheDocument();
+    expect(screen.getByText(/jd_match/)).toBeInTheDocument();
     expect(screen.queryByText(/阶段 1/)).not.toBeInTheDocument();
   });
 

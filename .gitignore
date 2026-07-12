@@ -13,6 +13,7 @@ coverage/
 
 # Local development tools and previews
 .tools/
+.logs/
 .superpowers/
 .preview-server/
 .codex-temp-skills-search/
