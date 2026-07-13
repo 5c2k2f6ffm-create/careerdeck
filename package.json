@@ -10,6 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "admin:hash": "node scripts/create-admin-password-hash.mjs",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "deploy:check": "node scripts/deploy-check.mjs",
+    "deploy:preflight": "npm run verify && npm run deploy:check",
     "verify:legacy": "node scripts/verify-legacy.mjs",
     "verify:preview": "node scripts/verify-preview.mjs",
     "verify": "npm run verify:legacy && npm run typecheck && npm run lint && npm run test && npm run build && npm run verify:preview"

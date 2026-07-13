@@ -4,7 +4,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { runAiRequestWithQuota } from "@/lib/ai/ai-quota";
-import { resumeAiFeatureValues } from "@/lib/ai/ai-feature-registry";
+import {
+  getAiFeatureConfig,
+  resumeAiFeatureValues,
+} from "@/lib/ai/ai-feature-registry";
 import {
   callOpenAiForCareerDeck,
   getAiSettings,
@@ -52,11 +55,24 @@ function withStudentCookie(
 
 export async function POST(request: Request) {
   const parsed = resumeAiSchema.safeParse(await request.json().catch(() => null));
-  const settings = getAiSettings();
 
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_request" }, { status: 400 });
   }
+
+  const featureConfig = getAiFeatureConfig(parsed.data.feature);
+
+  if (featureConfig.status === "reserved") {
+    return NextResponse.json(
+      {
+        error: "feature_reserved",
+        message: "JD 匹配功能已预留，等待接入专用 skill 后开放。",
+      },
+      { status: 409 },
+    );
+  }
+
+  const settings = getAiSettings();
 
   if (!validateAiInputLength(parsed.data.input, settings)) {
     return NextResponse.json(

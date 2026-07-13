@@ -39,4 +39,12 @@ describe("CareerDeck free-product policy", () => {
       }
     }
   });
+
+  it("hides the Next.js dev tools entry in shipped CSS", async () => {
+    const css = await readFile(path.join(process.cwd(), "app", "globals.css"), "utf8");
+
+    expect(css).toContain("#next-logo");
+    expect(css).toContain('aria-label="Open Next.js Dev Tools"');
+    expect(css).toContain("display: none !important");
+  });
 });

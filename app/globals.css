@@ -27,7 +27,8 @@ body {
     Inter, "SF Pro Display", "Segoe UI", "Microsoft YaHei", sans-serif;
 }
 
-#next-logo {
+#next-logo,
+button[aria-label="Open Next.js Dev Tools"] {
   display: none !important;
 }
 

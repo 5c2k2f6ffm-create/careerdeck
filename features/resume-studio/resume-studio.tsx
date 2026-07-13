@@ -3,8 +3,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { JdMatchDock } from "@/features/resume-studio/jd-match/jd-match-dock";
 import { ResumeRenderer } from "@/features/resume-studio/resume-renderer";
 import { createSampleResumeDraft } from "@/features/resume-studio/sample-draft";
+import {
+  createResumeStudioSnapshot,
+  parseResumeStudioSnapshot,
+  resumeStudioStorageKey,
+} from "@/features/resume-studio/resume-studio-storage";
 import type {
   ResumeStudioDraft,
   ResumeStudioPhotoShape,
@@ -211,32 +217,6 @@ function ModuleList({
   );
 }
 
-function JdMatchDock() {
-  return (
-    <section className="studio-card studio-jd-dock" aria-labelledby="studio-jd-title">
-      <div className="studio-card-heading">
-        <div>
-          <p className="studio-card-kicker">AI channel</p>
-          <h3 id="studio-jd-title">JD 匹配</h3>
-        </div>
-        <span className="studio-pill">已预留</span>
-      </div>
-      <p>
-        底层 API 已保留 <code>jd_match</code> 功能标识。当前先预留独立入口，后续接入新的 skill 或 JD 匹配服务时，只改这个模块，不影响简历编辑、模板渲染和导出流程。
-      </p>
-      <textarea
-        aria-label="粘贴职位 JD"
-        disabled
-        placeholder="后续可在这里粘贴岗位 JD，生成匹配报告、关键词建议和经历优化方向。"
-        rows={4}
-      />
-      <button className="button button-secondary" disabled type="button">
-        等待接入 JD skill
-      </button>
-    </section>
-  );
-}
-
 export function ResumeStudio({
   resumeTitle,
   template,
@@ -248,7 +228,9 @@ export function ResumeStudio({
 }) {
   const [selectedTemplateId, setSelectedTemplateId] = useState(template.id);
   const [draft, setDraft] = useState(() => createSampleResumeDraft(template.id));
+  const [saveMessage, setSaveMessage] = useState("本地编辑中");
   const draggingModuleRef = useRef<ResumeStudioSectionId | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
   const [draggingModuleId, setDraggingModuleId] = useState<ResumeStudioSectionId | null>(null);
   const moveModuleRef = useRef<(targetModuleId: ResumeStudioSectionId) => void>(() => {});
   const [moduleOrder, setModuleOrder] = useState<ResumeStudioSectionId[]>(() =>
@@ -267,9 +249,85 @@ export function ResumeStudio({
     [moduleOrder],
   );
 
+  useEffect(() => {
+    const restoreTimer = window.setTimeout(() => {
+      const savedSnapshot = window.localStorage.getItem(resumeStudioStorageKey);
+
+      if (!savedSnapshot) {
+        return;
+      }
+
+      const parsedSnapshot = parseResumeStudioSnapshot(savedSnapshot);
+
+      if (!parsedSnapshot) {
+        setSaveMessage("本地保存无法读取");
+        return;
+      }
+
+      setDraft(parsedSnapshot.draft);
+      setSelectedTemplateId(parsedSnapshot.selectedTemplateId);
+      setModuleOrder(parsedSnapshot.sectionOrder);
+      setPhotoShape(parsedSnapshot.photoShape);
+      setSaveMessage("已加载本地保存");
+    }, 0);
+
+    return () => window.clearTimeout(restoreTimer);
+  }, []);
+
+  const currentSnapshot = useCallback(
+    () =>
+      createResumeStudioSnapshot({
+        draft,
+        photoShape,
+        sectionOrder: moduleOrder,
+        selectedTemplateId,
+      }),
+    [draft, moduleOrder, photoShape, selectedTemplateId],
+  );
+
   function handleTemplateChange(templateId: string) {
     setSelectedTemplateId(templateId);
     setDraft((current) => ({ ...current, templateId }));
+    setSaveMessage("本地编辑中");
+  }
+
+  function handleLocalSave() {
+    const snapshot = currentSnapshot();
+    window.localStorage.setItem(resumeStudioStorageKey, JSON.stringify(snapshot));
+    setSaveMessage("已本地保存");
+  }
+
+  function handleExportJson() {
+    const snapshot = currentSnapshot();
+    const blob = new Blob([JSON.stringify(snapshot, null, 2)], {
+      type: "application/json;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${draft.name || "careerdeck-resume"}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setSaveMessage("JSON 已导出");
+  }
+
+  async function handleImportJson(file: File | undefined) {
+    if (!file) {
+      return;
+    }
+
+    const snapshot = parseResumeStudioSnapshot(await file.text());
+
+    if (!snapshot) {
+      setSaveMessage("JSON 格式无效");
+      return;
+    }
+
+    setDraft(snapshot.draft);
+    setSelectedTemplateId(snapshot.selectedTemplateId);
+    setModuleOrder(snapshot.sectionOrder);
+    setPhotoShape(snapshot.photoShape);
+    setSaveMessage("已导入 JSON");
   }
 
   function startModuleDrag(moduleId: ResumeStudioSectionId) {
@@ -412,14 +470,18 @@ export function ResumeStudio({
               <StudioField label="姓名">
                 <input
                   value={draft.name}
-                  onChange={(event) => setDraft(updateDraftField(draft, "name", event.target.value))}
+                  onChange={(event) =>
+                    setDraft((current) => updateDraftField(current, "name", event.target.value))
+                  }
                 />
               </StudioField>
               <StudioField label="职位">
                 <input
                   value={draft.headline}
                   onChange={(event) =>
-                    setDraft(updateDraftField(draft, "headline", event.target.value))
+                    setDraft((current) =>
+                      updateDraftField(current, "headline", event.target.value),
+                    )
                   }
                 />
               </StudioField>
@@ -427,7 +489,9 @@ export function ResumeStudio({
                 <input
                   value={draft.contact}
                   onChange={(event) =>
-                    setDraft(updateDraftField(draft, "contact", event.target.value))
+                    setDraft((current) =>
+                      updateDraftField(current, "contact", event.target.value),
+                    )
                   }
                 />
               </StudioField>
@@ -459,7 +523,9 @@ export function ResumeStudio({
               <textarea
                 rows={5}
                 value={draft.summary}
-                onChange={(event) => setDraft(updateDraftField(draft, "summary", event.target.value))}
+                onChange={(event) =>
+                  setDraft((current) => updateDraftField(current, "summary", event.target.value))
+                }
               />
             </StudioField>
           </section>
@@ -476,7 +542,7 @@ export function ResumeStudio({
                 rows={3}
                 value={draft.education}
                 onChange={(event) =>
-                  setDraft(updateDraftField(draft, "education", event.target.value))
+                  setDraft((current) => updateDraftField(current, "education", event.target.value))
                 }
               />
             </StudioField>
@@ -562,7 +628,7 @@ export function ResumeStudio({
             <p>Resume Studio</p>
             <h1>{resumeTitle}</h1>
           </div>
-          <span className="studio-save-state">本地编辑中</span>
+          <span className="studio-save-state">{saveMessage}</span>
         </div>
 
         <div className="studio-toolbar" aria-label="简历制作工具栏">
@@ -572,12 +638,30 @@ export function ResumeStudio({
           <button type="button" aria-label="重做">
             ↷
           </button>
-          <button type="button">导出</button>
-          <button type="button">导入</button>
+          <button type="button" onClick={handleLocalSave}>
+            本地保存
+          </button>
+          <button type="button" onClick={handleExportJson}>
+            导出 JSON
+          </button>
+          <button type="button" onClick={() => importInputRef.current?.click()}>
+            导入 JSON
+          </button>
           <button type="button">AI 优化</button>
           <button type="button">JD 匹配</button>
           <button type="button">主题</button>
           <button type="button">中文</button>
+          <input
+            ref={importInputRef}
+            aria-label="导入 CareerDeck JSON"
+            className="sr-only"
+            type="file"
+            accept="application/json,.json"
+            onChange={(event) => {
+              void handleImportJson(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+          />
         </div>
       </header>
 

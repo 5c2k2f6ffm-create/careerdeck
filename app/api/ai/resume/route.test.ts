@@ -62,6 +62,37 @@ describe("POST /api/ai/resume", () => {
     vi.doUnmock("@/lib/ai/ai-provider");
   });
 
+  it("keeps reserved JD matching out of quota and provider calls", async () => {
+    vi.resetModules();
+    const quotaModule = {
+      runAiRequestWithQuota: vi.fn(async () => {
+        throw new Error("Reserved JD matching should not enter quota flow.");
+      }),
+    };
+    vi.doMock("@/lib/ai/ai-quota", () => quotaModule);
+    const { POST } = await import("@/app/api/ai/resume/route");
+
+    const response = await POST(
+      new Request("http://localhost/api/ai/resume", {
+        method: "POST",
+        body: JSON.stringify({
+          feature: "jd_match",
+          input: "JD：需要 SQL 和用户研究能力。",
+        }),
+      }),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(409);
+    expect(body).toEqual({
+      error: "feature_reserved",
+      message: "JD 匹配功能已预留，等待接入专用 skill 后开放。",
+    });
+    expect(quotaModule.runAiRequestWithQuota).not.toHaveBeenCalled();
+
+    vi.doUnmock("@/lib/ai/ai-quota");
+  });
+
   it("does not leak provider details when quota flow fails", async () => {
     vi.resetModules();
     vi.stubEnv("CAREERDECK_SESSION_SECRET", "session-secret");
