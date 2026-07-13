@@ -34,23 +34,32 @@ Current database check result:
 
 `OPENAI_API_KEY` is intentionally not set yet. Do not add it until real AI quota testing is ready.
 
+## Current Deployment Attempt
+
+2026-07-14 status:
+
+- `npm run verify` passed locally.
+- `npm run deploy:check` passed against the local PostgreSQL database.
+- Git remote is configured as `https://github.com/5c2k2f6ffm-create/careerdeck.git`.
+- Local `HEAD` matches GitHub `main` at `0aa6d665247b93878f9e88f49c1c8f1519cfb5c0`.
+- Vercel CLI 55.0.0 was installed outside the repository at `.tools/vercel-cli`.
+- Vercel API network connectivity was confirmed.
+- Vercel CLI has no authenticated account/token on this machine.
+- No production/cloud PostgreSQL `DATABASE_URL` has been provided yet.
+- `OPENAI_API_KEY` is intentionally not set yet.
+
 ## Deployment Blockers
 
-These are not code blockers, but they prevent an automated public deployment from this machine right now:
-
-- Vercel CLI is not installed globally.
-- `npx --yes vercel --version` timed out while trying to fetch/run Vercel CLI.
-- No Git remote is configured for this worktree.
-- No Vercel project is linked.
-- No cloud database provider/project has been confirmed in this session.
+These are not code blockers, but they prevent a complete automated public deployment from this machine right now:
 
 Because of those constraints, the safe next deployment route is:
 
-1. push or upload the project to a Git provider, or successfully install/login Vercel CLI later
+1. authenticate Vercel with either a Vercel token or browser login
 2. create or select a managed PostgreSQL database
-3. add server-only environment variables in Vercel Project Settings
-4. deploy through Vercel's dashboard import flow
-5. run post-deploy checks
+3. apply CareerDeck migrations to the cloud database
+4. add server-only environment variables in Vercel Project Settings
+5. deploy through Vercel CLI or Vercel's dashboard import flow
+6. run post-deploy checks
 
 ## Recommended Cloud Path
 
@@ -203,6 +212,7 @@ Domain registration and DNS may involve third-party costs depending on the regis
 
 Choose one path:
 
-- Path A: log in to Vercel/Git provider in the browser and import the project through the dashboard.
-- Path B: approve a longer Vercel CLI installation/login attempt later, then deploy from this worktree.
+- Path A: provide a Vercel token and a production PostgreSQL `DATABASE_URL`, then continue with CLI deployment.
+- Path B: log in to Vercel in the browser and import the GitHub repository through the dashboard.
 - Path C: configure a cloud PostgreSQL provider first, then return to Vercel deployment.
+- Path D: create a temporary public tunnel to the local production server for preview only; this is not a permanent production deployment.
