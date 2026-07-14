@@ -9,7 +9,8 @@ import {
   resumeAiFeatureValues,
 } from "@/lib/ai/ai-feature-registry";
 import {
-  callOpenAiForCareerDeck,
+  callCareerDeckAi,
+  getAiApiKey,
   getAiSettings,
   validateAiInputLength,
 } from "@/lib/ai/ai-provider";
@@ -84,6 +85,16 @@ export async function POST(request: Request) {
     );
   }
 
+  if (!settings.apiKeyConfigured || !settings.baseUrl) {
+    return NextResponse.json(
+      {
+        error: "ai_not_configured",
+        message: "AI 服务尚未配置，请联系管理员。",
+      },
+      { status: 503 },
+    );
+  }
+
   const db = getDb() as AiUsageDb | null;
 
   if (!db) {
@@ -108,12 +119,14 @@ export async function POST(request: Request) {
       input: parsed.data.input,
     },
     callAi: () =>
-      callOpenAiForCareerDeck({
+      callCareerDeckAi({
         feature: parsed.data.feature,
         input: parsed.data.input,
         model: settings.model,
         maxOutputTokens: settings.maxOutputTokens,
         timeoutMs: settings.timeoutMs,
+        baseUrl: settings.baseUrl,
+        apiKey: getAiApiKey(),
       }),
   });
 

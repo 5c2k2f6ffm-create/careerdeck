@@ -1,6 +1,38 @@
 import { describe, expect, it, vi } from "vitest";
 
 describe("POST /api/ai/resume", () => {
+  it("blocks AI before quota flow when no provider key is configured", async () => {
+    vi.resetModules();
+    vi.stubEnv("CAREERDECK_AI_PROVIDER", "disabled");
+    vi.stubEnv("CAREERDECK_AI_API_KEY", "");
+    vi.stubEnv("OPENAI_API_KEY", "");
+    const quotaModule = {
+      runAiRequestWithQuota: vi.fn(async () => {
+        throw new Error("Unconfigured AI must not enter quota flow.");
+      }),
+    };
+    vi.doMock("@/lib/ai/ai-quota", () => quotaModule);
+    const { POST } = await import("@/app/api/ai/resume/route");
+
+    const response = await POST(
+      new Request("http://localhost/api/ai/resume", {
+        method: "POST",
+        body: JSON.stringify({
+          feature: "resume_draft",
+          input: "请优化这段校园经历。",
+        }),
+      }),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(body.error).toBe("ai_not_configured");
+    expect(quotaModule.runAiRequestWithQuota).not.toHaveBeenCalled();
+
+    vi.unstubAllEnvs();
+    vi.doUnmock("@/lib/ai/ai-quota");
+  });
+
   it("rejects overlong input before creating AI usage records", async () => {
     vi.resetModules();
     vi.stubEnv("CAREERDECK_AI_MAX_INPUT_CHARS", "20");
@@ -34,8 +66,8 @@ describe("POST /api/ai/resume", () => {
 
       return {
         ...actual,
-        callOpenAiForCareerDeck: vi.fn(async () => {
-          throw new Error("OpenAI should not be called without database quota.");
+        callCareerDeckAi: vi.fn(async () => {
+          throw new Error("AI should not be called without database quota.");
         }),
       };
     });
