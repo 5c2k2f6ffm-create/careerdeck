@@ -75,15 +75,18 @@ Use `.env.example` as the source of truth. Fill these only in `.env.local` local
 - `CAREERDECK_INVITE_HASH_SECRET`
 - `CAREERDECK_FEEDBACK_LOOKUP_SECRET`
 
-AI is optional until production AI access is ready:
+AI is optional until production AI access is ready. Configure only a server-side provider key:
 
+- `CAREERDECK_AI_PROVIDER`
+- `CAREERDECK_AI_API_KEY`
+- `CAREERDECK_AI_BASE_URL`
 - `OPENAI_API_KEY`
 - `CAREERDECK_AI_MODEL`
 - `CAREERDECK_AI_MAX_INPUT_CHARS`
 - `CAREERDECK_AI_MAX_OUTPUT_TOKENS`
 - `CAREERDECK_AI_TIMEOUT_MS`
 
-Never place these values in browser code, HTML, `localStorage`, Git commits, screenshots, or public documentation.
+Never place these values in browser code, HTML, `localStorage`, Git commits, screenshots, or public documentation. For mainland production, confirm the selected provider permits the intended users and data handling before adding a real key.
 
 ## Admin Bootstrap
 

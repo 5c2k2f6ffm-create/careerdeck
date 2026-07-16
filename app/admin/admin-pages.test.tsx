@@ -63,7 +63,7 @@ describe("admin pages", () => {
 
     render(await AdminSettingsPage());
     expect(screen.getByRole("heading", { name: "系统设置" })).toBeInTheDocument();
-    expect(screen.getByText("OpenAI API Key")).toBeInTheDocument();
+    expect(screen.getByText("AI 服务")).toBeInTheDocument();
     expect(screen.getByText("未配置")).toBeInTheDocument();
   });
 });

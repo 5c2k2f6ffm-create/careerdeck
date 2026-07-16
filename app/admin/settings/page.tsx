@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdminShell } from "@/components/admin/admin-shell";
-import { safeOpenAiKeyStatus } from "@/lib/admin/admin-auth";
+import { getAiSettings } from "@/lib/ai/ai-provider";
 import { requireAdminPage } from "@/lib/admin/require-admin-page";
 
 export const metadata: Metadata = {
@@ -11,22 +11,26 @@ export const metadata: Metadata = {
 export default async function AdminSettingsPage() {
   await requireAdminPage();
 
-  const openAiKey = safeOpenAiKeyStatus(process.env.OPENAI_API_KEY);
+  const aiSettings = getAiSettings();
 
   return (
     <AdminShell eyebrow="owner only" title="系统设置">
       <div className="admin-settings-list">
         <div>
-          <span>OpenAI API Key</span>
-          <strong>{openAiKey.configured ? "已配置" : "未配置"}</strong>
+          <span>AI 服务</span>
+          <strong>{aiSettings.apiKeyConfigured && aiSettings.baseUrl ? "已配置" : "未配置"}</strong>
+        </div>
+        <div>
+          <span>AI Provider</span>
+          <strong>{aiSettings.provider}</strong>
         </div>
         <div>
           <span>允许模型</span>
-          <strong>服务端配置</strong>
+          <strong>{aiSettings.model}</strong>
         </div>
         <div>
           <span>单次最大 tokens</span>
-          <strong>服务端配置</strong>
+          <strong>{aiSettings.maxOutputTokens}</strong>
         </div>
       </div>
     </AdminShell>

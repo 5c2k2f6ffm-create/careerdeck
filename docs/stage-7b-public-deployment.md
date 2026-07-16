@@ -104,6 +104,9 @@ CAREERDECK_FEEDBACK_LOOKUP_SECRET
 Optional AI variables:
 
 ```text
+CAREERDECK_AI_PROVIDER
+CAREERDECK_AI_API_KEY
+CAREERDECK_AI_BASE_URL
 OPENAI_API_KEY
 CAREERDECK_AI_MODEL
 CAREERDECK_AI_MAX_INPUT_CHARS
@@ -112,6 +115,22 @@ CAREERDECK_AI_TIMEOUT_MS
 ```
 
 Do not prefix secrets with `NEXT_PUBLIC_`. Anything with `NEXT_PUBLIC_` can become available to browser code in a Next.js app.
+
+Provider presets use OpenAI-compatible Chat Completions requests. For mainland production, configure a provider that explicitly permits the intended users and data handling. Example server-only configurations:
+
+```text
+CAREERDECK_AI_PROVIDER=deepseek
+CAREERDECK_AI_API_KEY=<server-only-key>
+CAREERDECK_AI_BASE_URL=https://api.deepseek.com
+CAREERDECK_AI_MODEL=deepseek-chat
+```
+
+```text
+CAREERDECK_AI_PROVIDER=qwen
+CAREERDECK_AI_API_KEY=<server-only-key>
+CAREERDECK_AI_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+CAREERDECK_AI_MODEL=qwen-plus
+```
 
 ## Cloud Database Migration
 
@@ -162,7 +181,7 @@ Required behavior:
 
 ## AI Enablement Timing
 
-Do not set `OPENAI_API_KEY` until all of these are true:
+Do not set a production AI provider key until all of these are true:
 
 - production database migrations are applied
 - invite generation works
@@ -170,10 +189,13 @@ Do not set `OPENAI_API_KEY` until all of these are true:
 - AI route blocks exhausted or missing quota
 - admin can inspect AI usage records
 
-Once ready, add `OPENAI_API_KEY` and keep the cost controls:
+Once ready, add the selected provider variables and keep the cost controls:
 
 ```text
-CAREERDECK_AI_MODEL=gpt-4o-mini
+CAREERDECK_AI_PROVIDER=deepseek
+CAREERDECK_AI_API_KEY=<server-only-key>
+CAREERDECK_AI_BASE_URL=https://api.deepseek.com
+CAREERDECK_AI_MODEL=deepseek-chat
 CAREERDECK_AI_MAX_INPUT_CHARS=6000
 CAREERDECK_AI_MAX_OUTPUT_TOKENS=700
 CAREERDECK_AI_TIMEOUT_MS=20000
