@@ -1,21 +1,20 @@
+import { createInitialResumeStudioState } from "@/features/resume-studio/resume-studio-state";
 import type {
   ResumeStudioDraft,
   ResumeStudioPhotoShape,
   ResumeStudioSectionId,
+  ResumeStudioState,
 } from "@/features/resume-studio/types";
 
 export const resumeStudioStorageKey = "careerdeck.resume-studio.v1";
 
-const defaultSectionIds: ResumeStudioSectionId[] = [
-  "profile",
-  "summary",
-  "education",
-  "experience",
-  "projects",
-  "skills",
-];
-
 export type ResumeStudioSnapshot = {
+  version: 2;
+  savedAt: string;
+  state: ResumeStudioState;
+};
+
+type LegacySnapshot = {
   version: 1;
   savedAt: string;
   selectedTemplateId: string;
@@ -28,98 +27,97 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isSectionId(value: unknown): value is ResumeStudioSectionId {
-  return typeof value === "string" && defaultSectionIds.includes(value as ResumeStudioSectionId);
-}
-
-function normalizeSectionOrder(value: unknown): ResumeStudioSectionId[] | null {
-  if (!Array.isArray(value)) {
-    return null;
-  }
-
-  const seen = new Set<ResumeStudioSectionId>();
-  const orderedSections = value.filter((sectionId): sectionId is ResumeStudioSectionId => {
-    if (!isSectionId(sectionId) || seen.has(sectionId)) {
-      return false;
-    }
-
-    seen.add(sectionId);
-    return true;
-  });
-
-  return orderedSections.length === defaultSectionIds.length ? orderedSections : null;
-}
-
-function isDraft(value: unknown): value is ResumeStudioDraft {
-  if (!isRecord(value)) {
-    return false;
-  }
-
+function isStructuredState(value: unknown): value is ResumeStudioState {
+  if (!isRecord(value)) return false;
   return (
-    typeof value.id === "string" &&
-    typeof value.templateId === "string" &&
-    typeof value.name === "string" &&
-    typeof value.headline === "string" &&
-    typeof value.contact === "string" &&
-    typeof value.summary === "string" &&
-    typeof value.education === "string" &&
-    Array.isArray(value.experiences) &&
+    typeof value.selectedTemplateId === "string" &&
+    typeof value.selectedModuleId === "string" &&
+    Array.isArray(value.modules) &&
+    isRecord(value.profile) &&
+    isRecord(value.summary) &&
+    Array.isArray(value.education) &&
+    Array.isArray(value.experience) &&
     Array.isArray(value.projects) &&
     Array.isArray(value.skills)
   );
 }
 
-export function createResumeStudioSnapshot({
-  draft,
-  photoShape,
-  sectionOrder,
-  selectedTemplateId,
-}: {
-  draft: ResumeStudioDraft;
-  photoShape: ResumeStudioPhotoShape;
-  sectionOrder: ResumeStudioSectionId[];
-  selectedTemplateId: string;
-}): ResumeStudioSnapshot {
-  return {
-    version: 1,
-    savedAt: new Date().toISOString(),
-    selectedTemplateId,
-    photoShape,
-    sectionOrder,
-    draft,
-  };
+function isLegacySnapshot(value: unknown): value is LegacySnapshot {
+  if (!isRecord(value) || value.version !== 1 || !isRecord(value.draft)) return false;
+  return (
+    typeof value.savedAt === "string" &&
+    typeof value.selectedTemplateId === "string" &&
+    (value.photoShape === "circle" || value.photoShape === "id-photo") &&
+    Array.isArray(value.sectionOrder) &&
+    typeof value.draft.name === "string" &&
+    typeof value.draft.education === "string"
+  );
+}
+
+function migrateLegacy(snapshot: LegacySnapshot): ResumeStudioSnapshot {
+  const state = createInitialResumeStudioState(snapshot.selectedTemplateId);
+  const contactParts = snapshot.draft.contact.split(/[·|]/).map((part) => part.trim()).filter(Boolean);
+  const educationParts = snapshot.draft.education.split(/[·|]/).map((part) => part.trim()).filter(Boolean);
+
+  state.photoShape = snapshot.photoShape;
+  state.profile.name.value = snapshot.draft.name;
+  state.profile.headline.value = snapshot.draft.headline;
+  state.profile.email.value = contactParts[0] ?? "";
+  state.profile.phone.value = contactParts[1] ?? "";
+  state.profile.location.value = contactParts[2] ?? "";
+  state.summary.value = snapshot.draft.summary;
+  state.education[0].school.value = educationParts[0] ?? snapshot.draft.education;
+  state.education[0].major.value = educationParts[1] ?? "";
+  state.education[0].degree.value = educationParts[2] ?? "";
+  state.education[0].startMonth.value = "";
+  state.education[0].endMonth.value = "";
+  state.modules = snapshot.sectionOrder
+    .map((moduleId) => state.modules.find((module) => module.id === moduleId))
+    .filter((module): module is ResumeStudioState["modules"][number] => Boolean(module));
+
+  state.experience = snapshot.draft.experiences.map((experience) => ({
+    id: experience.id,
+    organization: { value: experience.organization, visible: true },
+    role: { value: experience.role, visible: true },
+    startMonth: { value: "", visible: true },
+    endMonth: { value: "", visible: true },
+    description: { value: "", visible: true },
+    highlights: experience.bullets.map((value, index) => ({ id: `${experience.id}-${index}`, value, visible: true })),
+  }));
+  state.projects = snapshot.draft.projects.map((project) => ({
+    id: project.id,
+    name: { value: project.name, visible: true },
+    startMonth: { value: "", visible: true },
+    endMonth: { value: "", visible: true },
+    description: { value: project.description, visible: true },
+    highlights: project.bullets.map((value, index) => ({ id: `${project.id}-${index}`, value, visible: true })),
+  }));
+  state.skills = snapshot.draft.skills.map((value, index) => ({
+    id: `legacy-skill-${index}`,
+    name: { value, visible: true },
+    level: { value: "", visible: true },
+    date: { value: "", visible: true },
+  }));
+
+  return { version: 2, savedAt: snapshot.savedAt, state };
+}
+
+export function createResumeStudioSnapshot(state: ResumeStudioState): ResumeStudioSnapshot {
+  return { version: 2, savedAt: new Date().toISOString(), state };
+}
+
+export function serializeResumeStudioSnapshot(snapshot: ResumeStudioSnapshot) {
+  return JSON.stringify(snapshot);
 }
 
 export function parseResumeStudioSnapshot(value: string): ResumeStudioSnapshot | null {
   try {
     const parsed = JSON.parse(value) as unknown;
-
-    if (!isRecord(parsed) || parsed.version !== 1 || !isDraft(parsed.draft)) {
-      return null;
+    if (isRecord(parsed) && parsed.version === 2 && typeof parsed.savedAt === "string" && isStructuredState(parsed.state)) {
+      return { version: 2, savedAt: parsed.savedAt, state: parsed.state };
     }
-
-    const sectionOrder = normalizeSectionOrder(parsed.sectionOrder);
-    const photoShape = parsed.photoShape;
-
-    if (
-      typeof parsed.savedAt !== "string" ||
-      typeof parsed.selectedTemplateId !== "string" ||
-      !sectionOrder ||
-      (photoShape !== "circle" && photoShape !== "id-photo")
-    ) {
-      return null;
-    }
-
-    return {
-      version: 1,
-      savedAt: parsed.savedAt,
-      selectedTemplateId: parsed.selectedTemplateId,
-      photoShape,
-      sectionOrder,
-      draft: parsed.draft,
-    };
+    return isLegacySnapshot(parsed) ? migrateLegacy(parsed) : null;
   } catch {
     return null;
   }
 }
-
