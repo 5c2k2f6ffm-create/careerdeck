@@ -1,5 +1,5 @@
 import { adminCookieName } from "@/lib/admin/admin-auth";
-import { validateAdminSessionToken } from "@/lib/admin/admin-session";
+import { getAdminDeviceFingerprint, validateAdminSessionToken } from "@/lib/admin/admin-session";
 import { readCookie } from "@/lib/http/cookies";
 
 export const protectedAdminPaths = [
@@ -14,9 +14,10 @@ export async function getAdminPageAccess(
   cookieHeader: string | null,
   sessionSecret: string,
   now = new Date(),
+  requestHeaders?: Headers,
 ) {
   const token = readCookie(cookieHeader, adminCookieName);
-  const admin = await validateAdminSessionToken(token ?? undefined, sessionSecret, now);
+  const admin = await validateAdminSessionToken(token ?? undefined, sessionSecret, now, requestHeaders ? getAdminDeviceFingerprint(requestHeaders) : undefined);
 
   if (!admin) {
     return {

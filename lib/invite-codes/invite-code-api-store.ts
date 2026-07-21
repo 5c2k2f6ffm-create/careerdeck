@@ -1,6 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 
-import { inviteCodes, students } from "@/lib/db/schema";
+import { inviteCodeStudents, inviteCodes, students } from "@/lib/db/schema";
 import {
   getStudentInviteStatus,
   resolveInviteActivation,
@@ -12,6 +12,8 @@ type InviteCodeApiRecord = {
   status: "unused" | "active" | "exhausted" | "disabled" | "expired";
   totalUses: number;
   usedUses: number;
+  maxUsers: number;
+  usedUsers: number;
   userId: string | null;
   assignedName: string | null;
   expiresAt: Date | string | null;
@@ -21,6 +23,14 @@ type InviteCodeApiRecord = {
 type StudentRecord = {
   id: string;
   anonymousId: string;
+};
+
+type InviteCodeStudentRecord = {
+  id: string;
+  inviteCodeId: string;
+  studentId: string;
+  usedUses: number;
+  activatedAt: Date | string;
 };
 
 type InviteCodeApiDb = {
@@ -88,12 +98,29 @@ async function findInviteByHash(db: InviteCodeApiDb, codeHash: string) {
 }
 
 async function findInviteByStudent(db: InviteCodeApiDb, studentId: string) {
+  const assignments = (await db
+    .select()
+    .from(inviteCodeStudents)
+    .where(eq(inviteCodeStudents.studentId, studentId))
+    .limit(1)) as InviteCodeStudentRecord[];
+  const assignment = assignments[0];
+  if (!assignment) return null;
+
   const rows = (await db
     .select()
     .from(inviteCodes)
-    .where(and(eq(inviteCodes.userId, studentId), eq(inviteCodes.status, "active")))
+    .where(eq(inviteCodes.id, assignment.inviteCodeId))
     .limit(1)) as InviteCodeApiRecord[];
 
+  return rows[0] ? { ...rows[0], usedUses: assignment.usedUses } : null;
+}
+
+async function findAssignment(db: InviteCodeApiDb, inviteCodeId: string, studentId: string) {
+  const rows = (await db
+    .select()
+    .from(inviteCodeStudents)
+    .where(and(eq(inviteCodeStudents.inviteCodeId, inviteCodeId), eq(inviteCodeStudents.studentId, studentId)))
+    .limit(1)) as InviteCodeStudentRecord[];
   return rows[0] ?? null;
 }
 
@@ -155,6 +182,16 @@ export async function activateInviteCode(input: {
 
     const codeHash = hashInviteCode(input.code, input.hashSecret);
     const invite = await findInviteByHash(db, codeHash);
+    const existingAssignment = invite ? await findAssignment(db, invite.id, student.id) : null;
+    if (existingAssignment && invite) {
+      const currentStatus = resolveInviteActivation(invite, student.id, input.now);
+      if (currentStatus.ok || currentStatus.error === "already_used") {
+        return {
+          ok: true as const,
+          invite: getStudentInviteStatus({ ...invite, usedUses: existingAssignment.usedUses }),
+        };
+      }
+    }
     const decision = resolveInviteActivation(invite, student.id, input.now);
 
     if (!decision.ok) {
@@ -183,22 +220,43 @@ export async function activateInviteCode(input: {
       };
     }
 
-    const activatedAt = decision.action === "activate" ? (input.now ?? new Date()) : invite.activatedAt;
+    if (existingAssignment) {
+      return {
+        ok: true as const,
+        invite: getStudentInviteStatus({ ...invite, usedUses: existingAssignment.usedUses }),
+      };
+    }
+
+    const activatedAt = input.now ?? new Date();
     const updatedRows = (await db
       .update(inviteCodes)
       .set({
         status: "active",
-        userId: student.id,
-        activatedAt: activatedAt ? new Date(activatedAt) : new Date(),
+        usedUsers: sql`${inviteCodes.usedUsers} + 1`,
+        activatedAt: new Date(activatedAt),
         updatedAt: new Date(),
       })
-      .where(eq(inviteCodes.id, invite.id))
+      .where(and(eq(inviteCodes.id, invite.id), gt(inviteCodes.maxUsers, inviteCodes.usedUsers)))
       .returning()) as InviteCodeApiRecord[];
+    if (!updatedRows[0]) {
+      return {
+        ok: false as const,
+        status: 409,
+        error: "exhausted" as const,
+        message: "该邀请码已超过使用数量，请联系管理员",
+      };
+    }
+    await db
+      .insert(inviteCodeStudents)
+      .values({ inviteCodeId: invite.id, studentId: student.id, activatedAt: new Date(activatedAt) })
+      .onConflictDoNothing()
+      .returning();
     const updated = updatedRows[0] ?? {
       ...invite,
       status: "active" as const,
-      userId: student.id,
+      userId: null,
       activatedAt,
+      usedUses: 0,
     };
 
     return {

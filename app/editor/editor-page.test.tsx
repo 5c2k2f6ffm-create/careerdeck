@@ -82,33 +82,26 @@ describe("EditorPage", () => {
     expect(screen.getByText("已加载本地保存")).toBeInTheDocument();
   });
 
-  it("exports structured JSON in the browser", async () => {
+  it("offers PDF and Word export as direct toolbar buttons", async () => {
     const blobs: Blob[] = [];
+    const downloads: string[] = [];
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
     vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => { blobs.push(blob as Blob); return "blob:resume"; });
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { downloads.push(this.download); });
     await renderEditor();
-    fireEvent.click(screen.getByRole("button", { name: "导出 JSON" }));
-    await expect(blobs[0].text()).resolves.toContain('"version": 2');
-  });
 
-  it("imports and migrates a version 1 JSON file", async () => {
-    await renderEditor();
-    const file = new File([JSON.stringify({
-      version: 1,
-      savedAt: "2026-07-12T10:00:00.000Z",
-      selectedTemplateId: "professional",
-      photoShape: "id-photo",
-      sectionOrder: ["profile", "education", "summary", "experience", "projects", "skills"],
-      draft: {
-        id: "imported", templateId: "professional", name: "陈同学", headline: "数据分析实习生",
-        contact: "chen@example.com · 138-0000-0000 · 成都", summary: "导入后的简介",
-        education: "珠海科技学院 · 药物分析 · 本科", experiences: [], projects: [], skills: ["Python"],
-      },
-    })], "resume.json", { type: "application/json" });
-    fireEvent.change(screen.getByLabelText("导入 CareerDeck JSON"), { target: { files: [file] } });
-    await waitFor(() => expect(screen.getByRole("textbox", { name: "姓名" })).toHaveValue("陈同学"));
-    expect(screen.getByLabelText("简历实时预览")).toHaveTextContent("药物分析");
+    fireEvent.click(screen.getByRole("button", { name: "PDF 导出" }));
+    expect(print).toHaveBeenCalledOnce();
+    expect(screen.getByText("PDF 打印窗口已打开")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Word 导出" }));
+
+    expect(blobs[0].type).toBe("application/msword;charset=utf-8");
+    await expect(blobs[0].text()).resolves.toContain("张同学");
+    expect(downloads).toEqual(["张同学.doc"]);
+    expect(screen.queryByRole("button", { name: "导出" })).not.toBeInTheDocument();
+    expect(screen.queryByText("照片已更新")).not.toBeInTheDocument();
   });
 
   it("sends unknown resume ids to the not-found screen", async () => {

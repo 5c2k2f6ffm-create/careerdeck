@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { adminCookieName } from "@/lib/admin/admin-auth";
-import { validateAdminSessionToken } from "@/lib/admin/admin-session";
+import { getAdminDeviceFingerprint, validateAdminSessionToken } from "@/lib/admin/admin-session";
 import { getDatabaseStatus, getDb } from "@/lib/db/connection";
 import {
   createFeedbackCsv,
@@ -16,6 +16,8 @@ async function requireAdmin(request: Request) {
   return validateAdminSessionToken(
     token ?? undefined,
     process.env.CAREERDECK_SESSION_SECRET ?? "",
+    new Date(),
+    getAdminDeviceFingerprint(request.headers),
   );
 }
 

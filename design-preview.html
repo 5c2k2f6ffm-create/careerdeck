@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NOVA Studio 设计稿预览</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b0c0f;
+        --panel: rgba(255, 255, 255, 0.065);
+        --panel-strong: rgba(255, 255, 255, 0.105);
+        --line: rgba(255, 255, 255, 0.1);
+        --line-strong: rgba(255, 255, 255, 0.2);
+        --text: #f5f5f7;
+        --muted: rgba(245, 245, 247, 0.62);
+        --soft: rgba(245, 245, 247, 0.38);
+        --blue: #0a84ff;
+        --purple: #8b5cf6;
+        --orange: #ff7a45;
+        --green: #26d7ae;
+        --radius: 28px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        overflow-x: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at 18% 12%, rgba(10, 132, 255, 0.16), transparent 24rem),
+          radial-gradient(circle at 82% 10%, rgba(139, 92, 246, 0.18), transparent 25rem),
+          radial-gradient(circle at 64% 58%, rgba(255, 122, 69, 0.1), transparent 24rem),
+          #08090b;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          radial-gradient(circle, rgba(255,255,255,.22) 0 1px, transparent 1px),
+          radial-gradient(circle, rgba(255,255,255,.12) 0 1px, transparent 1px);
+        background-position: 0 0, 36px 48px;
+        background-size: 92px 92px, 128px 128px;
+        mask-image: linear-gradient(to bottom, rgba(0,0,0,.86), rgba(0,0,0,.14) 76%, transparent);
+        opacity: 0.35;
+      }
+
+      body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(90deg, rgba(255,255,255,.035), transparent 12%, transparent 88%, rgba(255,255,255,.035));
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+      }
+
+      .shell {
+        position: relative;
+        z-index: 1;
+        width: min(100%, 1220px);
+        margin: 0 auto;
+        padding: 18px 24px 90px;
+      }
+
+      .nav {
+        position: sticky;
+        top: 16px;
+        z-index: 8;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 22px;
+        min-height: 58px;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        padding: 10px 12px 10px 16px;
+        background: rgba(18, 19, 22, 0.72);
+        box-shadow: 0 18px 70px rgba(0, 0, 0, 0.26);
+        backdrop-filter: blur(24px) saturate(150%);
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 760;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border-radius: 12px;
+        color: #fff;
+        background:
+          linear-gradient(145deg, rgba(255,255,255,.24), transparent 44%),
+          linear-gradient(145deg, #0a84ff, #8b5cf6 58%, #ff7a45);
+        box-shadow: 0 14px 34px rgba(10, 132, 255, 0.28);
+      }
+
+      .nav-links {
+        display: flex;
+        gap: 24px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .nav-links a:hover {
+        color: var(--text);
+      }
+
+      .nav-actions {
+        display: flex;
+        gap: 10px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 38px;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        padding: 0 16px;
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.08);
+        font-size: 14px;
+        font-weight: 680;
+        cursor: pointer;
+        transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+      }
+
+      .pill:hover {
+        transform: translateY(-1px);
+        border-color: var(--line-strong);
+        background: rgba(255, 255, 255, 0.12);
+      }
+
+      .pill.primary {
+        color: #fff;
+        background: linear-gradient(135deg, #0a84ff, #8b5cf6);
+        box-shadow: 0 16px 44px rgba(10, 132, 255, 0.28);
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, .95fr) minmax(440px, 1.05fr);
+        gap: 42px;
+        align-items: center;
+        min-height: 760px;
+        padding: 76px 0 44px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 18px;
+        color: rgba(245, 245, 247, 0.78);
+        font-size: 13px;
+        font-weight: 760;
+      }
+
+      .eyebrow::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--green);
+        box-shadow: 0 0 18px rgba(38, 215, 174, 0.9);
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        max-width: 680px;
+        margin-bottom: 20px;
+        font-size: clamp(54px, 7vw, 94px);
+        line-height: .95;
+        letter-spacing: 0;
+      }
+
+      .gradient-text {
+        color: transparent;
+        background: linear-gradient(90deg, #fff, #9ed0ff 42%, #c7b6ff 72%, #ffba93);
+        -webkit-background-clip: text;
+        background-clip: text;
+      }
+
+      .hero-copy {
+        max-width: 670px;
+        color: var(--muted);
+        font-size: 20px;
+        line-height: 1.72;
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 30px;
+      }
+
+      .trust {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        align-items: center;
+        margin-top: 44px;
+        color: var(--soft);
+        font-size: 13px;
+      }
+
+      .avatars {
+        display: flex;
+        margin-right: 4px;
+      }
+
+      .avatar {
+        display: grid;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        margin-left: -8px;
+        border: 2px solid #111216;
+        border-radius: 999px;
+        background: linear-gradient(145deg, #5eead4, #0a84ff);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 800;
+      }
+
+      .avatar:first-child {
+        margin-left: 0;
+      }
+
+      .product-stage {
+        position: relative;
+        min-height: 590px;
+      }
+
+      .glow-ring {
+        position: absolute;
+        inset: 70px 18px auto auto;
+        width: 420px;
+        height: 420px;
+        border-radius: 50%;
+        background:
+          radial-gradient(circle, rgba(10,132,255,.22), transparent 58%),
+          conic-gradient(from 120deg, rgba(10,132,255,.52), rgba(139,92,246,.28), rgba(255,122,69,.44), rgba(10,132,255,.52));
+        filter: blur(18px);
+        opacity: .72;
+      }
+
+      .workspace-card {
+        position: absolute;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background:
+          linear-gradient(145deg, rgba(255,255,255,.13), rgba(255,255,255,.055)),
+          rgba(24, 25, 29, .78);
+        box-shadow:
+          inset 0 1px 0 rgba(255,255,255,.12),
+          0 32px 90px rgba(0,0,0,.45);
+        backdrop-filter: blur(28px) saturate(150%);
+      }
+
+      .main-console {
+        top: 58px;
+        right: 24px;
+        width: min(100%, 458px);
+        min-height: 430px;
+        padding: 18px;
+      }
+
+      .console-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 16px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .dots {
+        display: flex;
+        gap: 7px;
+      }
+
+      .dots span {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, .22);
+      }
+
+      .input-panel {
+        border: 1px solid rgba(255,255,255,.1);
+        border-radius: 22px;
+        padding: 16px;
+        background: rgba(0,0,0,.22);
+      }
+
+      .input-panel textarea {
+        width: 100%;
+        min-height: 106px;
+        border: 0;
+        color: var(--text);
+        background: transparent;
+        outline: none;
+        resize: none;
+        line-height: 1.6;
+      }
+
+      .tool-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      .chip {
+        border: 1px solid rgba(255,255,255,.08);
+        border-radius: 999px;
+        padding: 8px 10px;
+        color: rgba(245,245,247,.72);
+        background: rgba(255,255,255,.06);
+        font-size: 12px;
+      }
+
+      .task-list {
+        display: grid;
+        gap: 10px;
+        margin-top: 16px;
+      }
+
+      .task {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 10px;
+        align-items: center;
+        border: 1px solid rgba(255,255,255,.07);
+        border-radius: 18px;
+        padding: 12px;
+        background: rgba(255,255,255,.045);
+      }
+
+      .task i {
+        width: 14px;
+        height: 14px;
+        border: 1px solid rgba(255,255,255,.28);
+        border-radius: 999px;
+      }
+
+      .task strong {
+        font-size: 13px;
+      }
+
+      .task span {
+        color: var(--soft);
+        font-size: 12px;
+      }
+
+      .tag-hot {
+        border-radius: 999px;
+        padding: 5px 8px;
+        color: #fff;
+        background: linear-gradient(135deg, #ff7a45, #8b5cf6);
+        font-size: 11px;
+        font-weight: 760;
+      }
+
+      .side-menu {
+        top: 112px;
+        left: 0;
+        width: 238px;
+        padding: 14px;
+      }
+
+      .search {
+        border: 1px solid rgba(255,255,255,.08);
+        border-radius: 14px;
+        padding: 11px 12px;
+        color: var(--soft);
+        background: rgba(0,0,0,.18);
+        font-size: 12px;
+      }
+
+      .menu-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 10px;
+        border-radius: 15px;
+        padding: 12px;
+        color: rgba(245,245,247,.68);
+        background: rgba(255,255,255,.035);
+        font-size: 13px;
+      }
+
+      .menu-row.active {
+        color: #fff;
+        background: rgba(10, 132, 255, .16);
+      }
+
+      .palette-card {
+        right: 0;
+        bottom: 56px;
+        width: 250px;
+        padding: 16px;
+      }
+
+      .palette {
+        display: flex;
+        gap: 10px;
+        margin-top: 14px;
+      }
+
+      .palette span {
+        width: 19px;
+        height: 19px;
+        border-radius: 999px;
+      }
+
+      .palette span:nth-child(1) { background: #0a84ff; }
+      .palette span:nth-child(2) { background: #8b5cf6; }
+      .palette span:nth-child(3) { background: #ff7a45; }
+      .palette span:nth-child(4) { background: #ffd60a; }
+      .palette span:nth-child(5) { background: #26d7ae; }
+
+      .floating-badge {
+        left: 144px;
+        bottom: 14px;
+        width: 232px;
+        padding: 16px;
+      }
+
+      .floating-badge strong,
+      .palette-card strong {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 14px;
+      }
+
+      .floating-badge span,
+      .palette-card span {
+        color: var(--soft);
+        font-size: 12px;
+        line-height: 1.55;
+      }
+
+      .section {
+        padding: 66px 0;
+      }
+
+      .section-heading {
+        max-width: 760px;
+        margin: 0 auto 28px;
+        text-align: center;
+      }
+
+      .section-heading h2 {
+        margin-bottom: 12px;
+        font-size: clamp(34px, 5vw, 56px);
+        line-height: 1.05;
+      }
+
+      .section-heading p {
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1.7;
+      }
+
+      .service-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .service-card {
+        min-height: 248px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border: 1px solid var(--line);
+        border-radius: 26px;
+        padding: 22px;
+        background:
+          linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.04)),
+          rgba(255,255,255,.035);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+      }
+
+      .service-icon {
+        display: grid;
+        width: 50px;
+        height: 50px;
+        place-items: center;
+        border-radius: 17px;
+        background: rgba(255,255,255,.09);
+        font-weight: 850;
+      }
+
+      .service-card h3 {
+        margin-bottom: 10px;
+        font-size: 22px;
+      }
+
+      .service-card p {
+        margin-bottom: 0;
+        color: var(--muted);
+        line-height: 1.62;
+      }
+
+      .pricing {
+        display: grid;
+        grid-template-columns: .86fr 1.14fr;
+        gap: 18px;
+        align-items: stretch;
+      }
+
+      .pricing-copy,
+      .price-card {
+        border: 1px solid var(--line);
+        border-radius: 30px;
+        background: rgba(255,255,255,.055);
+        box-shadow: 0 28px 80px rgba(0,0,0,.22);
+        backdrop-filter: blur(24px);
+      }
+
+      .pricing-copy {
+        padding: 34px;
+      }
+
+      .pricing-copy h2 {
+        margin-bottom: 14px;
+        font-size: clamp(34px, 5vw, 58px);
+        line-height: 1.05;
+      }
+
+      .pricing-copy p {
+        color: var(--muted);
+        line-height: 1.72;
+      }
+
+      .price-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .price-card {
+        min-height: 360px;
+        padding: 26px;
+      }
+
+      .price-art {
+        width: 72px;
+        height: 72px;
+        margin-bottom: 24px;
+        border-radius: 24px;
+        background: radial-gradient(circle at 35% 35%, #fff, #ffd60a 24%, #ff7a45 62%, #8b5cf6);
+        box-shadow: 0 20px 48px rgba(255, 122, 69, .22);
+      }
+
+      .price-card:nth-child(2) .price-art {
+        background: radial-gradient(circle at 45% 42%, #fff, #8b5cf6 28%, #0a84ff 64%, #101014);
+      }
+
+      .price-card h3 {
+        margin-bottom: 6px;
+        font-size: 25px;
+      }
+
+      .price {
+        margin-bottom: 18px;
+        color: var(--muted);
+      }
+
+      .price strong {
+        color: #fff;
+        font-size: 34px;
+      }
+
+      .price-card ul {
+        display: grid;
+        gap: 10px;
+        margin: 20px 0 0;
+        padding: 0;
+        color: var(--muted);
+        font-size: 14px;
+        list-style: none;
+      }
+
+      .price-card li::before {
+        content: "•";
+        color: var(--blue);
+        margin-right: 9px;
+      }
+
+      .handoff-note {
+        border: 1px solid rgba(10,132,255,.2);
+        border-radius: 26px;
+        padding: 24px;
+        color: var(--muted);
+        background:
+          linear-gradient(90deg, rgba(10,132,255,.14), transparent),
+          rgba(255,255,255,.05);
+        line-height: 1.72;
+      }
+
+      .handoff-note strong {
+        color: var(--text);
+      }
+
+      @media (max-width: 1100px) {
+        .hero,
+        .pricing {
+          grid-template-columns: 1fr;
+        }
+
+        .product-stage {
+          min-height: 620px;
+        }
+
+        .main-console {
+          right: 0;
+        }
+
+        .service-grid,
+        .price-list {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 760px) {
+        .shell {
+          padding: 12px 14px 60px;
+        }
+
+        .nav {
+          position: static;
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .nav-links {
+          width: 100%;
+          overflow-x: auto;
+          padding-bottom: 4px;
+        }
+
+        h1 {
+          font-size: 48px;
+        }
+
+        .hero {
+          padding-top: 46px;
+        }
+
+        .product-stage {
+          min-height: 760px;
+        }
+
+        .workspace-card {
+          position: relative;
+          inset: auto;
+          width: 100%;
+          margin-bottom: 14px;
+        }
+
+        .service-grid,
+        .price-list {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <nav class="nav" aria-label="主导航">
+        <a class="brand" href="#">
+          <span class="brand-mark">N</span>
+          <span>NOVA Studio</span>
+        </a>
+        <div class="nav-links">
+          <a href="#tools">AI 工具</a>
+          <a href="#services">服务</a>
+          <a href="#pricing">价格</a>
+          <a href="#cases">案例</a>
+          <a href="#api">API 接入</a>
+        </div>
+        <div class="nav-actions">
+          <button class="pill">中 / EN</button>
+          <button class="pill primary">登录 / 注册</button>
+        </div>
+      </nav>
+
+      <section class="hero" id="tools">
+        <div>
+          <p class="eyebrow">AI Career & Academic Workspace</p>
+          <h1>你的学术与求职 <span class="gradient-text">AI 工作台。</span></h1>
+          <p class="hero-copy">
+            为即将毕业求职的大学生、科研汇报和答辩场景打造。用一个高级、克制、可信的工具站，完成简历生成与精修、组会汇报、毕业答辩、产品介绍 PPT 生成和后续人工服务售卖。
+          </p>
+          <div class="hero-actions">
+            <button class="pill primary">开始生成作品</button>
+            <button class="pill">查看服务套餐</button>
+            <button class="pill">上传现有材料</button>
+          </div>
+          <div class="trust">
+            <div class="avatars">
+              <span class="avatar">研</span>
+              <span class="avatar">职</span>
+              <span class="avatar">答</span>
+              <span class="avatar">P</span>
+            </div>
+            <span>为求职简历、科研组会、毕业答辩、商业路演统一生成内容与版式。</span>
+          </div>
+        </div>
+
+        <div class="product-stage" aria-label="AI 工作台预览">
+          <div class="glow-ring"></div>
+
+          <article class="workspace-card side-menu">
+            <div class="search">Search task...</div>
+            <div class="menu-row active"><span>今日任务</span><small>4</small></div>
+            <div class="menu-row"><span>简历精修</span><small>12</small></div>
+            <div class="menu-row"><span>PPT 生成</span><small>8</small></div>
+            <div class="menu-row"><span>人工服务</span><small>Pro</small></div>
+          </article>
+
+          <article class="workspace-card main-console">
+            <div class="console-top">
+              <div class="dots"><span></span><span></span><span></span></div>
+              <strong>Upcoming Workspace</strong>
+            </div>
+            <div class="input-panel">
+              <textarea readonly>帮我生成一份毕业答辩 PPT，主题是“基于大模型的个人简历优化系统”，需要 12 页，风格高级科技，包含研究背景、系统架构、实验结果和总结展望。</textarea>
+              <div class="tool-chips">
+                <span class="chip">上传资料</span>
+                <span class="chip">从简历生成</span>
+                <span class="chip">学术风格</span>
+                <span class="chip">双语输出</span>
+              </div>
+            </div>
+            <div class="task-list">
+              <div class="task"><i></i><strong>生成答辩大纲 v2</strong><span class="tag-hot">AI</span></div>
+              <div class="task"><i></i><strong>优化个人简历项目描述</strong><span>STAR</span></div>
+              <div class="task"><i></i><strong>匹配 Apple 科技模板</strong><span>Theme</span></div>
+              <div class="task"><i></i><strong>导出 PPTX / PDF</strong><span>Pay</span></div>
+            </div>
+          </article>
+
+          <article class="workspace-card palette-card">
+            <strong>高级科技配色</strong>
+            <span>暗色磨砂 + 蓝紫光效 + 少量橙色转化按钮。</span>
+            <div class="palette"><span></span><span></span><span></span><span></span><span></span></div>
+          </article>
+
+          <article class="workspace-card floating-badge">
+            <strong>Apple 质感保留</strong>
+            <span>大留白、轻阴影、圆角克制、文字层级清晰，不做廉价赛博风。</span>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="services">
+        <div class="section-heading">
+          <p class="eyebrow">Core Services</p>
+          <h2>把“工具入口”和“服务售卖”放在同一个工作流里。</h2>
+          <p>用户先用 AI 生成初稿，再自然进入付费精修、模板升级、导出和人工服务。</p>
+        </div>
+        <div class="service-grid">
+          <article class="service-card">
+            <span class="service-icon">CV</span>
+            <div>
+              <h3>简历生成与修改</h3>
+              <p>输入经历、岗位或旧简历，生成结构、亮点、项目描述和关键词。</p>
+            </div>
+          </article>
+          <article class="service-card">
+            <span class="service-icon">PPT</span>
+            <div>
+              <h3>学术科研 PPT</h3>
+              <p>覆盖组会、开题、中期、毕业答辩，自动规划页数和内容逻辑。</p>
+            </div>
+          </article>
+          <article class="service-card">
+            <span class="service-icon">Pro</span>
+            <div>
+              <h3>人工精修服务</h3>
+              <p>提供简历润色、PPT 美化、答辩逻辑优化等高客单服务入口。</p>
+            </div>
+          </article>
+          <article class="service-card">
+            <span class="service-icon">API</span>
+            <div>
+              <h3>API 与支付预留</h3>
+              <p>前端先做纯 HTML，后续接入登录、订单、支付、AI 生成接口。</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section pricing" id="pricing">
+        <div class="pricing-copy">
+          <p class="eyebrow">Pricing Preview</p>
+          <h2>服务要显得值得付费，而不是像免费小工具。</h2>
+          <p>页面后半段使用更清晰的价格卡片，让学生用户快速理解“AI 自助”和“人工精修”的区别。视觉仍然延续深色高级感，但转化按钮要更亮。</p>
+          <button class="pill primary">查看全部套餐</button>
+        </div>
+        <div class="price-list">
+          <article class="price-card">
+            <div class="price-art"></div>
+            <h3>AI 自助生成</h3>
+            <p class="price"><strong>¥19</strong> 起 / 次</p>
+            <button class="pill primary">立即生成</button>
+            <ul>
+              <li>简历 / PPT 初稿生成</li>
+              <li>模板切换与基础导出</li>
+              <li>中文 / 英文内容改写</li>
+              <li>适合快速获得可用初稿</li>
+            </ul>
+          </article>
+          <article class="price-card">
+            <div class="price-art"></div>
+            <h3>人工精修套餐</h3>
+            <p class="price"><strong>¥99</strong> 起 / 份</p>
+            <button class="pill">预约精修</button>
+            <ul>
+              <li>简历内容深度优化</li>
+              <li>PPT 版式与逻辑美化</li>
+              <li>答辩 / 组会表达建议</li>
+              <li>适合重要投递和正式汇报</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="handoff-note" id="api">
+        <strong>下一步设计落地：</strong>如果你确认这个方向，我会把正式 `index.html` 从现有乱码页面重构成这种深色科技工作台风格；保留纯 HTML / CSS / JS，不接后端。页面结构会包含导航、登录入口、生成表单、服务筛选、搜索、多语言按钮、响应式布局、服务定价、PPT 工作台入口，以及后续 API / 支付通道的预留位。
+      </section>
+    </main>
+  </body>
+</html>

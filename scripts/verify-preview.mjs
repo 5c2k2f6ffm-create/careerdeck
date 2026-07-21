@@ -91,6 +91,12 @@ async function verifyProtectedAdminRoutes() {
 }
 
 async function verifyApis() {
+  const aiHealthResponse = await fetch(`${baseUrl}/api/ai/health`);
+  const aiHealthBody = await aiHealthResponse.json();
+  if (!aiHealthResponse.ok || typeof aiHealthBody.configured !== "boolean") {
+    throw new Error("/api/ai/health did not return a safe AI configuration status.");
+  }
+
   const identityResponse = await fetch(`${baseUrl}/api/identity`);
   const identityBody = await identityResponse.json();
   const identityCookie = identityResponse.headers.get("set-cookie") ?? "";

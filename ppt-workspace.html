@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CareerDeck | 我的简历</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="apple-page">
+    <header class="apple-header">
+      <a class="apple-brand" href="index.html" aria-label="CareerDeck 首页">
+        <span class="apple-brand-mark">C</span>
+        <span>CareerDeck</span>
+      </a>
+      <nav class="apple-nav" aria-label="工作台导航">
+        <button class="active" type="button" data-workspace-view="resumes">工作台</button>
+        <button type="button" data-workspace-view="templates">模板</button>
+      </nav>
+      <button class="apple-button apple-button-primary apple-header-cta" type="button" data-new-work>
+        新建简历
+      </button>
+    </header>
+
+    <main class="apple-workspace-main">
+      <section class="apple-workspace-view active" data-view-panel="resumes">
+        <div class="apple-workspace-head">
+          <div>
+            <h1>我的简历</h1>
+            <p>共 2 份简历</p>
+          </div>
+          <div class="apple-workspace-actions">
+            <button class="apple-button apple-button-secondary" type="button" data-ai-generate>AI 优化</button>
+            <button class="apple-button apple-button-secondary" type="button" data-workspace-view="templates">选择模板</button>
+          </div>
+        </div>
+
+        <div class="apple-workspace-toolbar">
+          <label class="apple-search" aria-label="搜索简历">
+            <span>搜索</span>
+            <input type="search" placeholder="搜索简历" />
+          </label>
+          <button class="apple-button apple-button-secondary" type="button">最近编辑</button>
+        </div>
+
+        <div class="apple-resume-grid">
+          <article class="apple-resume-card" data-resume-card>
+            <div class="resume-paper-preview" aria-hidden="true"></div>
+            <div>
+              <strong>未命名简历</strong>
+              <p>都市 · 最后编辑于 2026/7/9</p>
+            </div>
+          </article>
+          <article class="apple-resume-card" data-resume-card>
+            <div class="resume-paper-preview dark" aria-hidden="true"></div>
+            <div>
+              <strong>示例简历 · 陈思远</strong>
+              <p>现代 · 最后编辑于 2026/7/9</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="apple-workspace-view" data-view-panel="templates">
+        <div class="apple-workspace-head">
+          <div>
+            <h1>模板</h1>
+            <p>选择一个模板，直接用于当前简历。</p>
+          </div>
+          <button class="apple-button apple-button-secondary" type="button" data-workspace-view="resumes">
+            返回工作台
+          </button>
+        </div>
+
+        <div class="apple-resume-grid apple-template-workspace-grid">
+          <article class="apple-template-card selected">
+            <div class="resume-paper-preview professional" aria-hidden="true"></div>
+            <strong>专业标准</strong>
+            <p>适合通用实习、校招和管培生岗位。</p>
+          </article>
+          <article class="apple-template-card">
+            <div class="resume-paper-preview corporate" aria-hidden="true"></div>
+            <strong>商务标准</strong>
+            <p>适合金融、咨询、运营和商科岗位。</p>
+          </article>
+          <article class="apple-template-card">
+            <div class="resume-paper-preview clear" aria-hidden="true"></div>
+            <strong>现代清晰</strong>
+            <p>适合产品、互联网和综合岗位。</p>
+          </article>
+          <article class="apple-template-card">
+            <div class="resume-paper-preview traditional" aria-hidden="true"></div>
+            <strong>经典单页</strong>
+            <p>适合 ATS 投递、英文简历和保守行业。</p>
+          </article>
+          <article class="apple-template-card">
+            <div class="resume-paper-preview clean" aria-hidden="true"></div>
+            <strong>清爽留白</strong>
+            <p>适合技术、数据和项目经历较多的学生。</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="apple-footer">
+      <span>CareerDeck</span>
+      <div class="apple-footer-links">
+        <span>简历工作台前端演示</span>
+        <a href="licenses.html">第三方许可</a>
+      </div>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>

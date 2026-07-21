@@ -14,7 +14,7 @@ export function SiteHeader() {
         <span className="brand-mark" aria-hidden="true">
           C
         </span>
-        <span>CareerDeck</span>
+        <span className="brand-wordmark">CAREERDECK</span>
       </Link>
 
       <nav className="site-navigation" aria-label="学生端主导航">

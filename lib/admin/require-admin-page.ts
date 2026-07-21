@@ -8,6 +8,8 @@ export async function requireAdminPage() {
   const access = await getAdminPageAccess(
     headerStore.get("cookie"),
     process.env.CAREERDECK_SESSION_SECRET ?? "",
+    new Date(),
+    new Headers({ "user-agent": headerStore.get("user-agent") ?? "", "accept-language": headerStore.get("accept-language") ?? "" }),
   );
 
   if (!access.authorized) {

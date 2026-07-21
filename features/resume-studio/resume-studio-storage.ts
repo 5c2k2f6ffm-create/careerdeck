@@ -71,9 +71,14 @@ function migrateLegacy(snapshot: LegacySnapshot): ResumeStudioSnapshot {
   state.education[0].degree.value = educationParts[2] ?? "";
   state.education[0].startMonth.value = "";
   state.education[0].endMonth.value = "";
-  state.modules = snapshot.sectionOrder
+  const orderedLegacyModules = snapshot.sectionOrder
     .map((moduleId) => state.modules.find((module) => module.id === moduleId))
     .filter((module): module is ResumeStudioState["modules"][number] => Boolean(module));
+  const legacyModuleIds = new Set(orderedLegacyModules.map((module) => module.id));
+  state.modules = [
+    ...orderedLegacyModules,
+    ...state.modules.filter((module) => !legacyModuleIds.has(module.id)),
+  ];
 
   state.experience = snapshot.draft.experiences.map((experience) => ({
     id: experience.id,
@@ -95,11 +100,36 @@ function migrateLegacy(snapshot: LegacySnapshot): ResumeStudioSnapshot {
   state.skills = snapshot.draft.skills.map((value, index) => ({
     id: `legacy-skill-${index}`,
     name: { value, visible: true },
-    level: { value: "", visible: true },
-    date: { value: "", visible: true },
+    supplement: { value: "", visible: true },
   }));
 
   return { version: 2, savedAt: snapshot.savedAt, state };
+}
+
+function normalizeStructuredState(state: ResumeStudioState): ResumeStudioState {
+  const defaults = createInitialResumeStudioState(state.selectedTemplateId);
+  const existingIds = new Set(state.modules.map((module) => module.id));
+  const skills = state.skills.map((entry) => {
+    const legacyEntry = entry as unknown as Record<string, unknown>;
+    const fallbackField = { value: "", visible: true };
+    const supplement = legacyEntry.supplement ?? legacyEntry.level ?? fallbackField;
+    return {
+      id: typeof legacyEntry.id === "string" ? legacyEntry.id : crypto.randomUUID(),
+      name: isRecord(legacyEntry.name) ? legacyEntry.name as ResumeStudioState["skills"][number]["name"] : fallbackField,
+      supplement: isRecord(supplement) ? supplement as ResumeStudioState["skills"][number]["supplement"] : fallbackField,
+    };
+  });
+  return {
+    ...defaults,
+    ...state,
+    appearance: { ...defaults.appearance, ...(state.appearance ?? {}) },
+    modules: [
+      ...state.modules,
+      ...defaults.modules.filter((module) => !existingIds.has(module.id)),
+    ],
+    skills,
+    extraSections: state.extraSections ?? defaults.extraSections,
+  };
 }
 
 export function createResumeStudioSnapshot(state: ResumeStudioState): ResumeStudioSnapshot {
@@ -114,7 +144,7 @@ export function parseResumeStudioSnapshot(value: string): ResumeStudioSnapshot |
   try {
     const parsed = JSON.parse(value) as unknown;
     if (isRecord(parsed) && parsed.version === 2 && typeof parsed.savedAt === "string" && isStructuredState(parsed.state)) {
-      return { version: 2, savedAt: parsed.savedAt, state: parsed.state };
+      return { version: 2, savedAt: parsed.savedAt, state: normalizeStructuredState(parsed.state) };
     }
     return isLegacySnapshot(parsed) ? migrateLegacy(parsed) : null;
   } catch {

@@ -1,18 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 
 import { AiPolishDialog } from "@/features/resume-studio/ai-polish-dialog";
+import { AiTestDialog } from "@/features/resume-studio/ai-test-dialog";
+import { JdMatchDialog } from "@/features/resume-studio/jd-match/jd-match-dialog";
 import { ModuleSidebar } from "@/features/resume-studio/module-sidebar";
 import { PhotoCropDialog } from "@/features/resume-studio/photo-crop-dialog";
 import { ResumeRenderer } from "@/features/resume-studio/resume-renderer";
+import { ThemeEditor } from "@/features/resume-studio/theme-editor";
+import { createWordDocument, createWordFileName } from "@/features/resume-studio/word-export";
 import {
   appendEntry,
+  appendExtraEntry,
   appendHighlight,
   createInitialResumeStudioState,
   deleteModule,
   removeEntry,
+  removeExtraEntry,
   removeHighlight,
   renameModule,
   reorderModule,
@@ -20,6 +26,9 @@ import {
   selectModule,
   setEntryFieldValue,
   setEntryFieldVisibility,
+  setAppearance,
+  setExtraFieldValue,
+  setExtraFieldVisibility,
   setHighlightValue,
   setModuleVisibility,
   setPhoto,
@@ -36,6 +45,8 @@ import {
 } from "@/features/resume-studio/resume-studio-storage";
 import type {
   ResumeEducationEntry,
+  ResumeExtraEntry,
+  ResumeExtraSectionId,
   ResumeField,
   ResumeProfileFields,
   ResumeSkillEntry,
@@ -48,6 +59,40 @@ import type {
 
 type EntryModuleId = "education" | "experience" | "projects" | "skills";
 type HighlightModuleId = "education" | "experience" | "projects";
+type AiTarget = { input: string; title: string; onApply: (value: string) => void };
+
+function A4Preview({ state, template }: { state: ResumeStudioState; template: ResumeStudioTemplate }) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const paperRef = useRef<HTMLDivElement | null>(null);
+  const [scale, setScale] = useState(1);
+  const [height, setHeight] = useState(0);
+
+  useLayoutEffect(() => {
+    const update = () => {
+      const stage = stageRef.current;
+      const paper = paperRef.current;
+      if (!stage || !paper) return;
+      const nextScale = Math.min(1, Math.max(0.45, (stage.clientWidth - 32) / paper.offsetWidth));
+      setScale(nextScale);
+      setHeight(paper.scrollHeight * nextScale);
+    };
+    const observer = new ResizeObserver(update);
+    if (stageRef.current) observer.observe(stageRef.current);
+    if (paperRef.current) observer.observe(paperRef.current);
+    update();
+    return () => observer.disconnect();
+  }, [state, template]);
+
+  return (
+    <div className="studio-paper-stage" ref={stageRef}>
+      <div className="studio-paper-preview-frame" style={{ height: String(height) + "px" }}>
+        <div className="studio-paper-preview-canvas" style={{ transform: "translateX(-50%) scale(" + scale + ")" }}>
+          <div ref={paperRef}><ResumeRenderer state={state} template={template} /></div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function StudioField({
   children,
@@ -108,12 +153,14 @@ function ModuleCard({
   children,
   moduleId,
   onAi,
+  showAi = true,
   state,
   setState,
 }: {
   children: ReactNode;
   moduleId: ResumeStudioSectionId;
   onAi: (moduleId: ResumeStudioSectionId) => void;
+  showAi?: boolean;
   state: ResumeStudioState;
   setState: Dispatch<SetStateAction<ResumeStudioState>>;
 }) {
@@ -124,7 +171,7 @@ function ModuleCard({
       <div className="studio-card-heading studio-structured-heading">
         <div className="studio-card-title"><span aria-hidden="true">⠿</span><h2 id={`studio-${moduleId}-title`}>{moduleConfig.title}</h2></div>
         <div className="studio-card-tools">
-          <button aria-label={`AI 润色${moduleConfig.title}`} className="studio-icon-button studio-ai-button" onClick={() => onAi(moduleId)} type="button">AI</button>
+          {showAi ? <button aria-label={`AI 润色${moduleConfig.title}`} className="studio-icon-button studio-ai-button" onClick={() => onAi(moduleId)} type="button">AI</button> : null}
           <button aria-label={`${moduleConfig.visible ? "隐藏" : "显示"}${moduleConfig.title}`} className="studio-icon-button" onClick={() => setState((current) => setModuleVisibility(current, moduleId, !moduleConfig.visible))} type="button">{moduleConfig.visible ? "◉" : "○"}</button>
           <button aria-label={`删除${moduleConfig.title}`} className="studio-icon-button" onClick={() => setState((current) => deleteModule(current, moduleId))} type="button">×</button>
         </div>
@@ -147,8 +194,40 @@ export function ResumeStudio({
   const [saveMessage, setSaveMessage] = useState("本地编辑中");
   const [pendingPhotoSource, setPendingPhotoSource] = useState("");
   const [aiModuleId, setAiModuleId] = useState<ResumeStudioSectionId | null>(null);
-  const importInputRef = useRef<HTMLInputElement | null>(null);
+  const [aiTarget, setAiTarget] = useState<AiTarget | null>(null);
+  const [themeOpen, setThemeOpen] = useState(false);
+  const [aiTestOpen, setAiTestOpen] = useState(false);
+  const [jdMatchOpen, setJdMatchOpen] = useState(false);
+  const historyRef = useRef<ResumeStudioState[]>([state]);
+  const historyIndexRef = useRef(0);
+  const skipHistoryRef = useRef(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (historyRef.current[historyIndexRef.current] === state) return;
+    if (skipHistoryRef.current) {
+      skipHistoryRef.current = false;
+      return;
+    }
+    const history = historyRef.current.slice(0, historyIndexRef.current + 1);
+    history.push(state);
+    historyRef.current = history;
+    historyIndexRef.current = history.length - 1;
+  }, [state]);
+
+  function undo() {
+    if (historyIndexRef.current === 0) return;
+    historyIndexRef.current -= 1;
+    skipHistoryRef.current = true;
+    setState(historyRef.current[historyIndexRef.current]);
+  }
+
+  function redo() {
+    if (historyIndexRef.current >= historyRef.current.length - 1) return;
+    historyIndexRef.current += 1;
+    skipHistoryRef.current = true;
+    setState(historyRef.current[historyIndexRef.current]);
+  }
   const selectedTemplate = useMemo(
     () => templates.find((item) => item.id === state.selectedTemplateId) ?? template,
     [state.selectedTemplateId, template, templates],
@@ -160,7 +239,7 @@ export function ResumeStudio({
       if (!raw) return;
       const parsed = parseResumeStudioSnapshot(raw);
       if (parsed) {
-        setState(parsed.state);
+        setState(sanitizePersistedState(parsed.state));
         setSaveMessage("已加载本地保存");
       } else {
         setSaveMessage("本地保存无法读取");
@@ -177,27 +256,22 @@ export function ResumeStudio({
     setSaveMessage("已本地保存");
   }
 
-  function handleExportJson() {
-    const blob = new Blob([JSON.stringify(createResumeStudioSnapshot(state), null, 2)], { type: "application/json;charset=utf-8" });
+  function handleExportWord() {
+    const blob = new Blob([`\ufeff${createWordDocument(state)}`], { type: "application/msword;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${state.profile.name.value || "careerdeck-resume"}.json`;
+    link.download = createWordFileName(state.profile.name.value);
+    document.body.appendChild(link);
     link.click();
+    link.remove();
     URL.revokeObjectURL(url);
-    setSaveMessage("JSON 已导出");
+    setSaveMessage("Word 已导出");
   }
 
-  async function handleImportJson(file?: File) {
-    if (!file) return;
-    try {
-      const parsed = parseResumeStudioSnapshot(await file.text());
-      if (!parsed) throw new Error("invalid");
-      setState(parsed.state);
-      setSaveMessage("已导入 JSON");
-    } catch {
-      setSaveMessage("JSON 格式无效");
-    }
+  function handleExportPdf() {
+    setSaveMessage("PDF 打印窗口已打开");
+    window.print();
   }
 
   function updateProfile(key: keyof Omit<ResumeProfileFields, "photoDataUrl">, value: string) {
@@ -225,27 +299,59 @@ export function ResumeStudio({
     if (moduleId === "education") return state.education.flatMap((entry) => entry.highlights.map((item) => item.value)).filter(Boolean).join("\n");
     if (moduleId === "experience") return state.experience.map((entry) => [entry.description.value, ...entry.highlights.map((item) => item.value)].filter(Boolean).join("\n")).join("\n");
     if (moduleId === "projects") return state.projects.map((entry) => [entry.description.value, ...entry.highlights.map((item) => item.value)].filter(Boolean).join("\n")).join("\n");
-    return state.skills.map((entry) => [entry.name.value, entry.level.value].filter(Boolean).join(" · ")).join("\n");
+    if (moduleId === "skills") return state.skills.map((entry) => [entry.name.value, entry.supplement.value].filter(Boolean).join("：")).join("\n");
+    return (state.extraSections?.[moduleId as ResumeExtraSectionId] ?? [])
+      .map((entry) => [entry.title.value, entry.subtitle.value, entry.detail.value].filter(Boolean).join("\n"))
+      .join("\n");
   }
 
   function applyAiResult(moduleId: ResumeStudioSectionId, value: string) {
+    const cleanedValue = cleanAiResult(value, moduleId);
     setState((current) => {
-      if (moduleId === "profile") return setProfileFieldValue(current, "headline", value);
-      if (moduleId === "summary") return setSummaryValue(current, value);
+      if (moduleId === "profile") return setProfileFieldValue(current, "headline", cleanedValue);
+      if (moduleId === "summary") return setSummaryValue(current, cleanedValue);
       if (moduleId === "education") {
         let next = current;
         const entry = next.education[0];
         if (!entry) return next;
         if (!entry.highlights[0]) next = appendHighlight(next, "education", entry.id);
-        return setHighlightValue(next, "education", entry.id, next.education[0].highlights[0].id, value);
+        return setHighlightValue(next, "education", entry.id, next.education[0].highlights[0].id, cleanedValue);
       }
-      if (moduleId === "experience" && current.experience[0]) return setEntryFieldValue(current, "experience", current.experience[0].id, "description", value);
-      if (moduleId === "projects" && current.projects[0]) return setEntryFieldValue(current, "projects", current.projects[0].id, "description", value);
-      if (moduleId === "skills" && current.skills[0]) return setEntryFieldValue(current, "skills", current.skills[0].id, "name", value);
+      if (moduleId === "experience" && current.experience[0]) return setEntryFieldValue(current, "experience", current.experience[0].id, "description", cleanedValue);
+      if (moduleId === "projects" && current.projects[0]) return setEntryFieldValue(current, "projects", current.projects[0].id, "description", cleanedValue);
+      if (moduleId === "skills" && current.skills[0]) return setEntryFieldValue(current, "skills", current.skills[0].id, "supplement", cleanedValue);
+      if (["certificates", "languages", "portfolio", "custom"].includes(moduleId)) {
+        const extraId = moduleId as ResumeExtraSectionId;
+        const entry = current.extraSections[extraId][0];
+        return entry ? setExtraFieldValue(current, extraId, entry.id, "detail", cleanedValue) : current;
+      }
       return current;
     });
     setAiModuleId(null);
     setSaveMessage("已采用 AI 优化稿");
+  }
+
+  function cleanAiResult(value: string, moduleId: ResumeStudioSectionId) {
+    const usable = value.split(/(?:待补充事实|风险表达|面试追问|追问建议|风险提示)/i)[0];
+    const lines = usable.split(/\r?\n/).map((line) => line.replace(/^\s*(?:#{1,6}|[-*•])\s*/, "").replace(/^(?:可直接使用|优化稿|优化建议)\s*[:：]?\s*/i, "").trim()).filter(Boolean);
+    if (["education", "experience", "projects", "skills"].includes(moduleId)) return lines.slice(0, 4).join("\n");
+    return lines.join(" ").replace(/\s+/g, " ").trim();
+  }
+
+  function openFieldAi(title: string, input: string, onApply: (value: string) => void) {
+    setAiModuleId(null);
+    setAiTarget({ title, input, onApply });
+  }
+
+  function sanitizePersistedState(current: ResumeStudioState) {
+    const sanitize = (value: string, moduleId: ResumeStudioSectionId) => /###|待补充事实|面试追问|风险表达/.test(value) ? cleanAiResult(value, moduleId) : value;
+    return {
+      ...current,
+      summary: { ...current.summary, value: sanitize(current.summary.value, "summary") },
+      education: current.education.map((entry) => ({ ...entry, highlights: entry.highlights.map((item) => ({ ...item, value: sanitize(item.value, "education") })) })),
+      experience: current.experience.map((entry) => ({ ...entry, description: { ...entry.description, value: sanitize(entry.description.value, "experience") }, highlights: entry.highlights.map((item) => ({ ...item, value: sanitize(item.value, "experience") })) })),
+      projects: current.projects.map((entry) => ({ ...entry, description: { ...entry.description, value: sanitize(entry.description.value, "projects") }, highlights: entry.highlights.map((item) => ({ ...item, value: sanitize(item.value, "projects") })) })),
+    };
   }
 
   function renderProfile() {
@@ -284,13 +390,13 @@ export function ResumeStudio({
     return <ModuleCard moduleId="summary" onAi={setAiModuleId} state={state} setState={setState}><div className="studio-card-content"><StudioField field={state.summary} label="描述" onToggle={() => setState((current) => setSummaryVisibility(current, !current.summary.visible))}><textarea aria-label="描述" rows={6} value={state.summary.value} onChange={(event) => setState((current) => setSummaryValue(current, event.target.value))} /></StudioField></div></ModuleCard>;
   }
 
-  function entryField(moduleId: EntryModuleId, entryId: string, key: string, label: string, field: ResumeField, type = "text") {
+  function entryField(moduleId: EntryModuleId, entryId: string, key: string, label: string, field: ResumeField, type = "text", ai = false) {
     const control = type === "textarea" ? <textarea aria-label={label} rows={3} value={field.value} onChange={(event) => setState((current) => setEntryFieldValue(current, moduleId, entryId, key, event.target.value))} /> : <input aria-label={label} type={type} value={field.value} onChange={(event) => setState((current) => setEntryFieldValue(current, moduleId, entryId, key, event.target.value))} />;
-    return <StudioField field={field} key={key} label={label} onToggle={() => setState((current) => setEntryFieldVisibility(current, moduleId, entryId, key, !field.visible))}>{control}</StudioField>;
+    return <StudioField field={field} key={key} label={label} onToggle={() => setState((current) => setEntryFieldVisibility(current, moduleId, entryId, key, !field.visible))}>{ai ? <div className="studio-ai-field-control">{control}<button aria-label={`AI 润色${label}`} className="studio-field-ai-button" disabled={!field.value.trim()} onClick={() => openFieldAi(`润色${label}`, field.value, (value) => setState((current) => setEntryFieldValue(current, moduleId, entryId, key, value)))} type="button">AI 润色</button></div> : control}</StudioField>;
   }
 
   function renderHighlights(moduleId: HighlightModuleId, entry: ResumeStudioState[HighlightModuleId][number]) {
-    return <div className="studio-entry-highlights"><span>亮点</span>{entry.highlights.map((highlight) => <div className="studio-highlight-row" key={highlight.id}><input aria-label="亮点" value={highlight.value} onChange={(event) => setState((current) => setHighlightValue(current, moduleId, entry.id, highlight.id, event.target.value))} /><button aria-label="删除亮点" onClick={() => setState((current) => removeHighlight(current, moduleId, entry.id, highlight.id))} type="button">×</button></div>)}<button className="studio-add-detail" onClick={() => setState((current) => appendHighlight(current, moduleId, entry.id))} type="button">+ 添加亮点</button></div>;
+    return <div className="studio-entry-highlights"><span>补充</span>{entry.highlights.map((highlight) => <div className="studio-highlight-row" key={highlight.id}><input aria-label="补充" value={highlight.value} onChange={(event) => setState((current) => setHighlightValue(current, moduleId, entry.id, highlight.id, event.target.value))} /><button aria-label={`AI 润色补充 ${highlight.id}`} className="studio-field-ai-button" disabled={!highlight.value.trim()} onClick={() => openFieldAi("润色补充", highlight.value, (value) => setState((current) => setHighlightValue(current, moduleId, entry.id, highlight.id, value)))} type="button">AI</button><button aria-label="删除补充" onClick={() => setState((current) => removeHighlight(current, moduleId, entry.id, highlight.id))} type="button">×</button></div>)}<button aria-label="添加补充" className="studio-add-detail" onClick={() => setState((current) => appendHighlight(current, moduleId, entry.id))} type="button">+ 添加补充</button></div>;
   }
 
   function renderEntryFields(
@@ -303,21 +409,21 @@ export function ResumeStudio({
     }
     if (moduleId === "experience") {
       const item = entry as ResumeStructuredExperienceEntry;
-      return <>{entryField(moduleId, item.id, "organization", "组织", item.organization)}{entryField(moduleId, item.id, "role", "角色", item.role)}{entryField(moduleId, item.id, "startMonth", "开始时间", item.startMonth, "month")}{entryField(moduleId, item.id, "endMonth", "结束时间", item.endMonth, "month")}{entryField(moduleId, item.id, "description", "经历描述", item.description, "textarea")}</>;
+      return <>{entryField(moduleId, item.id, "organization", "组织", item.organization)}{entryField(moduleId, item.id, "role", "角色", item.role)}{entryField(moduleId, item.id, "startMonth", "开始时间", item.startMonth, "month")}{entryField(moduleId, item.id, "endMonth", "结束时间", item.endMonth, "month")}{entryField(moduleId, item.id, "description", "经历描述", item.description, "textarea", true)}</>;
     }
     if (moduleId === "projects") {
       const item = entry as ResumeStructuredProjectEntry;
-      return <>{entryField(moduleId, item.id, "name", "项目名称", item.name)}{entryField(moduleId, item.id, "startMonth", "开始时间", item.startMonth, "month")}{entryField(moduleId, item.id, "endMonth", "结束时间", item.endMonth, "month")}{entryField(moduleId, item.id, "description", "项目描述", item.description, "textarea")}</>;
+      return <>{entryField(moduleId, item.id, "name", "项目名称", item.name)}{entryField(moduleId, item.id, "startMonth", "开始时间", item.startMonth, "month")}{entryField(moduleId, item.id, "endMonth", "结束时间", item.endMonth, "month")}{entryField(moduleId, item.id, "description", "项目描述", item.description, "textarea", true)}</>;
     }
     const item = entry as ResumeSkillEntry;
-    return <>{entryField(moduleId, item.id, "name", "技能或证书名称", item.name)}{entryField(moduleId, item.id, "level", "熟练程度或等级", item.level)}{entryField(moduleId, item.id, "date", "获得时间", item.date, "month")}</>;
+    return <>{entryField(moduleId, item.id, "name", "技能或证书名称", item.name)}{entryField(moduleId, item.id, "supplement", "补充", item.supplement)}</>;
   }
 
   function renderEntryModule(moduleId: EntryModuleId) {
     const entries = state[moduleId];
     const labels = { education: "教育经历", experience: "实践经历", projects: "项目经历", skills: "技能或证书" };
     return (
-      <ModuleCard moduleId={moduleId} onAi={setAiModuleId} state={state} setState={setState}>
+      <ModuleCard moduleId={moduleId} onAi={setAiModuleId} showAi={false} state={state} setState={setState}>
         <div className="studio-card-content studio-entry-list">
           {entries.map((entry, index) => (
             <div className="studio-entry-editor" key={entry.id}>
@@ -334,22 +440,82 @@ export function ResumeStudio({
     );
   }
 
+  function getResumeFactSummary() {
+    return [
+      `求职方向：${state.profile.headline.value || "未填写"}`,
+      `个人简介：${state.summary.value || "未填写"}`,
+      `教育背景：${state.education.map((item) => [item.school.value, item.major.value, item.degree.value, item.gpa.value].filter(Boolean).join(" / ")).filter(Boolean).join("；") || "未填写"}`,
+      `实践经历：${state.experience.map((item) => [item.organization.value, item.role.value, item.description.value, ...item.highlights.map((highlight) => highlight.value)].filter(Boolean).join("；")).join("\n") || "未填写"}`,
+      `项目经历：${state.projects.map((item) => [item.name.value, item.description.value, ...item.highlights.map((highlight) => highlight.value)].filter(Boolean).join("；")).join("\n") || "未填写"}`,
+      `技能或证书：${state.skills.map((item) => [item.name.value, item.supplement.value].filter(Boolean).join("：")).join("；") || "未填写"}`,
+    ].join("\n");
+  }
+
+  function renderExtraModule(moduleId: ResumeExtraSectionId) {
+    const entries = state.extraSections[moduleId];
+    const configs: Record<ResumeExtraSectionId, {
+      addLabel: string;
+      fields: Array<[keyof Omit<ResumeExtraEntry, "id">, string, string?]>;
+    }> = {
+      certificates: { addLabel: "资格证书", fields: [["title", "证书名称"], ["subtitle", "颁发机构"], ["date", "获得时间", "month"], ["detail", "说明", "textarea"]] },
+      languages: { addLabel: "语言能力", fields: [["title", "语言"], ["subtitle", "能力等级"], ["date", "认证时间", "month"], ["detail", "说明", "textarea"]] },
+      portfolio: { addLabel: "作品链接", fields: [["title", "作品名称"], ["subtitle", "链接", "url"], ["date", "日期", "month"], ["detail", "作品说明", "textarea"]] },
+      custom: { addLabel: "自定义条目", fields: [["title", "条目名称"], ["subtitle", "副标题"], ["date", "日期", "month"], ["detail", "详细内容", "textarea"]] },
+    };
+    const config = configs[moduleId];
+    return (
+      <ModuleCard moduleId={moduleId} onAi={setAiModuleId} showAi={false} state={state} setState={setState}>
+        <div className="studio-card-content studio-entry-list">
+          {entries.map((entry, index) => (
+            <div className="studio-entry-editor" key={entry.id}>
+              <div className="studio-entry-heading"><span>{config.addLabel}条目 {index + 1}</span><button aria-label={`删除${config.addLabel}条目 ${index + 1}`} onClick={() => setState((current) => removeExtraEntry(current, moduleId, entry.id))} type="button">×</button></div>
+              <div className="studio-form-grid">
+                {config.fields.map(([key, label, type = "text"]) => {
+                  const field = entry[key];
+                  const control = type === "textarea"
+                    ? <textarea aria-label={label} rows={3} value={field.value} onChange={(event) => setState((current) => setExtraFieldValue(current, moduleId, entry.id, key, event.target.value))} />
+                    : <input aria-label={label} type={type} value={field.value} onChange={(event) => setState((current) => setExtraFieldValue(current, moduleId, entry.id, key, event.target.value))} />;
+                  return <StudioField field={field} key={key} label={label} onToggle={() => setState((current) => setExtraFieldVisibility(current, moduleId, entry.id, key, !field.visible))}>{control}</StudioField>;
+                })}
+              </div>
+            </div>
+          ))}
+          <button aria-label={`添加${config.addLabel}`} className="studio-add-entry" onClick={() => setState((current) => appendExtraEntry(current, moduleId))} type="button">+ 添加{config.addLabel}</button>
+        </div>
+      </ModuleCard>
+    );
+  }
+
   function renderSelectedModule() {
     if (state.selectedModuleId === "profile") return renderProfile();
     if (state.selectedModuleId === "summary") return renderSummary();
-    return renderEntryModule(state.selectedModuleId);
+    if (["education", "experience", "projects", "skills"].includes(state.selectedModuleId)) {
+      return renderEntryModule(state.selectedModuleId as EntryModuleId);
+    }
+    return renderExtraModule(state.selectedModuleId as ResumeExtraSectionId);
   }
 
   return (
     <div className="studio-workbench">
       <header className="studio-topbar">
         <div className="studio-titlebar"><Link className="studio-back-link" href="/dashboard" aria-label="返回工作台">←</Link><div><p>Resume Studio</p><h1>{resumeTitle}</h1></div><span className="studio-save-state">{saveMessage}</span></div>
-        <div className="studio-toolbar" aria-label="简历制作工具栏"><button aria-label="撤销" type="button">↶</button><button aria-label="重做" type="button">↷</button><button onClick={handleLocalSave} type="button">本地保存</button><button onClick={handleExportJson} type="button">导出 JSON</button><button onClick={() => importInputRef.current?.click()} type="button">导入 JSON</button><button type="button">AI 优化</button><input ref={importInputRef} aria-label="导入 CareerDeck JSON" className="sr-only" type="file" accept="application/json,.json" onChange={(event) => { void handleImportJson(event.target.files?.[0]); event.target.value = ""; }} /></div>
+        <div className="studio-toolbar" aria-label="简历制作工具栏">
+          <button aria-label="撤销" type="button">↶</button>
+          <button aria-label="重做" type="button">↷</button>
+          <button onClick={handleLocalSave} type="button">本地保存</button>
+          <button aria-label="PDF 导出" onClick={handleExportPdf} type="button">PDF 导出</button>
+          <button aria-label="Word 导出" onClick={handleExportWord} type="button">Word 导出</button>
+          <button onClick={() => setAiTestOpen(true)} type="button">AI 优化</button>
+          <button onClick={() => setJdMatchOpen(true)} type="button">JD 匹配</button>
+          <button aria-expanded={themeOpen} onClick={() => setThemeOpen((open) => !open)} type="button">主题</button>
+        </div>
+        <div className="studio-history-controls" aria-label="编辑历史"><button aria-label="撤回" disabled={historyIndexRef.current === 0} onClick={undo} type="button">↶</button><button aria-label="重做" disabled={historyIndexRef.current >= historyRef.current.length - 1} onClick={redo} type="button">↷</button></div>
       </header>
+      {themeOpen ? <ThemeEditor appearance={state.appearance} onAppearanceChange={(patch) => setState((current) => setAppearance(current, patch))} onClose={() => setThemeOpen(false)} onTemplateChange={(templateId) => setState((current) => ({ ...current, selectedTemplateId: templateId }))} selectedTemplateId={state.selectedTemplateId} templates={templates} /> : null}
       <div className="studio-body">
         <ModuleSidebar modules={state.modules} selectedModuleId={state.selectedModuleId} onDelete={(id) => setState((current) => deleteModule(current, id))} onRename={(id, title) => setState((current) => renameModule(current, id, title))} onReorder={(source, target) => setState((current) => reorderModule(current, source, target))} onRestore={(id) => setState((current) => restoreModule(current, id))} onSelect={(id) => setState((current) => selectModule(current, id))} />
         <main className="studio-editor-panel" aria-label="简历编辑区"><div className="studio-editor-scroll">{renderSelectedModule()}</div></main>
-        <aside className="studio-preview-panel"><div className="studio-preview-heading"><div><p>实时预览</p><h2>{selectedTemplate.name}</h2></div></div><div className="studio-paper-stage"><ResumeRenderer state={state} template={selectedTemplate} /></div></aside>
+        <aside className="studio-preview-panel"><div className="studio-preview-heading"><div><p>实时预览</p><h2>{selectedTemplate.name}</h2></div></div><A4Preview state={state} template={selectedTemplate} /></aside>
       </div>
       {pendingPhotoSource ? (
         <PhotoCropDialog
@@ -359,7 +525,6 @@ export function ResumeStudio({
           onConfirm={(dataUrl, shape) => {
             setState((current) => setPhoto(current, dataUrl, shape));
             setPendingPhotoSource("");
-            setSaveMessage("照片已更新");
           }}
         />
       ) : null}
@@ -371,6 +536,9 @@ export function ResumeStudio({
           resumeId={resumeTitle}
         />
       ) : null}
+      {aiTarget ? <AiPolishDialog input={aiTarget.input} title={aiTarget.title} onApply={(value) => { aiTarget.onApply(cleanAiResult(value, "projects")); setAiTarget(null); setSaveMessage("已采用 AI 优化稿"); }} onClose={() => setAiTarget(null)} resumeId={resumeTitle} /> : null}
+      {aiTestOpen ? <AiTestDialog onClose={() => setAiTestOpen(false)} resumeId={resumeTitle} /> : null}
+      {jdMatchOpen ? <JdMatchDialog onClose={() => setJdMatchOpen(false)} resumeId={resumeTitle} resumeInput={getResumeFactSummary()} /> : null}
     </div>
   );
 }

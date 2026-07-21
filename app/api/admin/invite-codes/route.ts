@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { eq } from "drizzle-orm";
 
 import { adminCookieName } from "@/lib/admin/admin-auth";
-import { validateAdminSessionToken } from "@/lib/admin/admin-session";
+import { getAdminDeviceFingerprint, validateAdminSessionToken } from "@/lib/admin/admin-session";
 import { getDatabaseStatus, getDb } from "@/lib/db/connection";
+import { inviteCodeEvents, inviteCodes } from "@/lib/db/schema";
 import { readCookie } from "@/lib/http/cookies";
 import { createInviteCodeBatch } from "@/lib/invite-codes/invite-code-admin";
 import {
@@ -15,9 +17,15 @@ import {
 const generateSchema = z.object({
   count: z.number().int().min(1).max(50).default(1),
   totalUses: z.number().int().min(1).max(20).default(3),
+  maxUsers: z.number().int().min(1).max(500).default(50),
   assignedName: z.string().max(120).optional(),
   note: z.string().max(500).optional(),
   expiresAt: z.string().datetime().nullable().optional(),
+});
+
+const updateSchema = z.object({
+  id: z.string().uuid(),
+  action: z.literal("disable"),
 });
 
 function toInviteCodeStoreDb(db: ReturnType<typeof getDb>) {
@@ -29,6 +37,8 @@ async function requireAdmin(request: Request) {
   const session = await validateAdminSessionToken(
     token ?? undefined,
     process.env.CAREERDECK_SESSION_SECRET ?? "",
+    new Date(),
+    getAdminDeviceFingerprint(request.headers),
   );
 
   return session;
@@ -72,6 +82,7 @@ export async function POST(request: Request) {
   const generatedBatch = createInviteCodeBatch({
     count: parsed.data.count,
     totalUses: parsed.data.totalUses,
+    maxUsers: parsed.data.maxUsers,
     assignedName: parsed.data.assignedName ?? null,
     note: parsed.data.note ?? null,
     expiresAt: parsed.data.expiresAt ?? null,
@@ -87,6 +98,7 @@ export async function POST(request: Request) {
     plainCode: item.plainCode,
     codePreview: item.record.codePreview,
     totalUses: item.record.totalUses,
+    maxUsers: item.record.maxUsers,
     status: item.record.status,
   }));
 
@@ -101,4 +113,47 @@ export async function POST(request: Request) {
     },
     { status: db ? 201 : 202 },
   );
+}
+
+export async function PATCH(request: Request) {
+  const session = await requireAdmin(request);
+
+  if (!session) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  if (session.role !== "owner") {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+
+  const parsed = updateSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+  }
+
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ error: "database_required", message: "请先配置 DATABASE_URL，才能停用邀请码。" }, { status: 503 });
+  }
+
+  const updatedRows = await db
+    .update(inviteCodes)
+    .set({ status: "disabled", updatedAt: new Date() })
+    .where(eq(inviteCodes.id, parsed.data.id))
+    .returning({ id: inviteCodes.id, status: inviteCodes.status });
+
+  const updated = updatedRows[0];
+  if (!updated) {
+    return NextResponse.json({ error: "not_found", message: "未找到这个邀请码。" }, { status: 404 });
+  }
+
+  await db.insert(inviteCodeEvents).values({
+    inviteCodeId: updated.id,
+    action: "disable",
+    previousValue: null,
+    newValue: { status: "disabled" },
+    adminUserId: session.adminUserId,
+  });
+
+  return NextResponse.json({ inviteCode: updated, message: "邀请码已停用。" });
 }

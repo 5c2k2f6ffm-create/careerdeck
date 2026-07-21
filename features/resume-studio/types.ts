@@ -26,9 +26,29 @@ export type ResumeStudioSectionId =
   | "education"
   | "experience"
   | "projects"
-  | "skills";
+  | "skills"
+  | "certificates"
+  | "languages"
+  | "portfolio"
+  | "custom";
+
+export type ResumeExtraSectionId = "certificates" | "languages" | "portfolio" | "custom";
 
 export type ResumeStudioPhotoShape = "circle" | "id-photo";
+
+export type ResumeStudioAppearance = {
+  accentColor: string;
+  headingColor: string;
+  bodyColor: string;
+  fontFamily: "microsoft-yahei" | "source-han" | "inter";
+  fontScale: "small" | "medium" | "large";
+  lineHeight: number;
+  sectionGap: number;
+  pageMargin: number;
+  borderStyle: "hairline" | "none";
+  contentWidth: "fit" | "compact" | "full";
+  borderRadius: "small" | "standard" | "pill";
+};
 
 export type ResumeStudioTemplate = {
   id: string;
@@ -124,8 +144,15 @@ export type ResumeStructuredProjectEntry = {
 export type ResumeSkillEntry = {
   id: string;
   name: ResumeField;
-  level: ResumeField;
+  supplement: ResumeField;
+};
+
+export type ResumeExtraEntry = {
+  id: string;
+  title: ResumeField;
+  subtitle: ResumeField;
   date: ResumeField;
+  detail: ResumeField;
 };
 
 export type ResumeProfileFields = {
@@ -151,6 +178,7 @@ export type ResumeStudioState = {
   selectedTemplateId: string;
   selectedModuleId: ResumeStudioSectionId;
   photoShape: ResumeStudioPhotoShape;
+  appearance: ResumeStudioAppearance;
   modules: ResumeModuleInstance[];
   profile: ResumeProfileFields;
   summary: ResumeField;
@@ -158,4 +186,5 @@ export type ResumeStudioState = {
   experience: ResumeStructuredExperienceEntry[];
   projects: ResumeStructuredProjectEntry[];
   skills: ResumeSkillEntry[];
+  extraSections: Record<ResumeExtraSectionId, ResumeExtraEntry[]>;
 };

@@ -7,13 +7,13 @@ import { featuredResumeTemplates } from "@/data/resume-templates";
 const freePrinciples = [
   "所有简历模板永久免费",
   "简历编辑、本地保存与导出永久免费",
-  "AI 通过邀请码开放，次数用完只提示联系管理员",
+  "AI 优化和 JD 匹配现已直接开放",
 ];
 
 const privacyPrinciples = [
   "默认不保存所有用户生成的简历资料",
   "只有用户主动选择云端保存时，才保存对应简历内容",
-  "邀请码、AI 次数、反馈工单等安全记录由服务端数据库管理",
+  "反馈工单等安全记录由服务端数据库管理，简历内容默认保存在本地",
 ];
 
 export default function HomePage() {
@@ -78,7 +78,7 @@ export default function HomePage() {
           <p className="eyebrow">资料保存原则</p>
           <h2>默认不保存所有用户生成的简历资料。</h2>
           <p>
-            CareerDeck 只保存完成特定功能所必需的最少信息。学生可以本地编辑和导出简历；只有主动选择云端保存、提交反馈或使用邀请码/AI 功能时，服务端才保存对应的必要记录。
+            CareerDeck 只保存完成特定功能所必需的最少信息。学生可以本地编辑和导出简历；AI 优化直接调用服务端模型，简历内容不会自动写入数据库。
           </p>
         </div>
         <div className="principle-grid">

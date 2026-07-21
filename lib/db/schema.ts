@@ -75,6 +75,8 @@ export const inviteCodes = pgTable("invite_codes", {
   status: inviteCodeStatusEnum("status").notNull().default("unused"),
   totalUses: integer("total_uses").notNull().default(3),
   usedUses: integer("used_uses").notNull().default(0),
+  maxUsers: integer("max_users").notNull().default(50),
+  usedUsers: integer("used_users").notNull().default(0),
   userId: uuid("user_id").references(() => students.id),
   assignedName: varchar("assigned_name", { length: 120 }),
   note: text("note"),
@@ -83,6 +85,15 @@ export const inviteCodes = pgTable("invite_codes", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid("created_by").references(() => adminUsers.id),
+});
+
+export const inviteCodeStudents = pgTable("invite_code_students", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  inviteCodeId: uuid("invite_code_id").notNull().references(() => inviteCodes.id),
+  studentId: uuid("student_id").notNull().references(() => students.id),
+  usedUses: integer("used_uses").notNull().default(0),
+  activatedAt: timestamp("activated_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const inviteCodeEvents = pgTable("invite_code_events", {
@@ -170,6 +181,7 @@ export const feedbackTicketCounters = pgTable("feedback_ticket_counters", {
 export type Student = typeof students.$inferSelect;
 export type AdminUser = typeof adminUsers.$inferSelect;
 export type InviteCode = typeof inviteCodes.$inferSelect;
+export type InviteCodeStudent = typeof inviteCodeStudents.$inferSelect;
 export type AiUsageRecord = typeof aiUsageRecords.$inferSelect;
 export type FeedbackTicket = typeof feedbackTickets.$inferSelect;
 export type FeedbackReply = typeof feedbackReplies.$inferSelect;

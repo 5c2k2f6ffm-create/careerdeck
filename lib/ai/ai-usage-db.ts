@@ -1,6 +1,6 @@
 import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 
-import { aiUsageRecords, inviteCodes, students } from "@/lib/db/schema";
+import { aiUsageRecords, inviteCodeStudents, inviteCodes, students } from "@/lib/db/schema";
 
 type StudentRecord = {
   id: string;
@@ -10,6 +10,11 @@ type StudentRecord = {
 type InviteRecord = {
   id: string;
   totalUses: number;
+  usedUses: number;
+};
+
+type InviteAssignment = {
+  inviteCodeId: string;
   usedUses: number;
 };
 
@@ -97,24 +102,31 @@ export function createAiUsageRepository(db: AiUsageDb, anonymousId: string) {
         return null;
       }
 
+      const assignments = (await db
+        .select()
+        .from(inviteCodeStudents)
+        .where(eq(inviteCodeStudents.studentId, student.id))
+        .limit(20)) as InviteAssignment[];
+      const assignment = assignments[0];
+      if (!assignment) return null;
+
       const rows = (await db
         .select()
         .from(inviteCodes)
         .where(
           and(
-            eq(inviteCodes.userId, student.id),
+            eq(inviteCodes.id, assignment.inviteCodeId),
             eq(inviteCodes.status, "active"),
-            gt(inviteCodes.totalUses, inviteCodes.usedUses),
             or(isNull(inviteCodes.expiresAt), gt(inviteCodes.expiresAt, new Date())),
           ),
         )
         .limit(1)) as InviteRecord[];
       const invite = rows[0];
 
-      return invite
+      return invite && invite.totalUses > assignment.usedUses
         ? {
             inviteCodeId: invite.id,
-            remainingUses: invite.totalUses - invite.usedUses,
+            remainingUses: invite.totalUses - assignment.usedUses,
           }
         : null;
     },
@@ -167,27 +179,32 @@ export function createAiUsageRepository(db: AiUsageDb, anonymousId: string) {
       totalTokens: number;
     }) {
       return runInTransaction(async (tx) => {
-        const updatedInviteRows = (await tx
-          .update(inviteCodes)
+        const updatedAssignmentRows = (await tx
+          .update(inviteCodeStudents)
           .set({
-            usedUses: sql`${inviteCodes.usedUses} + 1`,
-            updatedAt: new Date(),
+            usedUses: sql`${inviteCodeStudents.usedUses} + 1`,
           })
           .where(
             and(
-              eq(inviteCodes.id, input.inviteCodeId),
-              eq(inviteCodes.status, "active"),
-              gt(inviteCodes.totalUses, inviteCodes.usedUses),
+              eq(inviteCodeStudents.inviteCodeId, input.inviteCodeId),
+              eq(inviteCodeStudents.studentId, input.userId),
             ),
           )
-          .returning()) as InviteRecord[];
-        const updatedInvite = updatedInviteRows[0];
+          .returning()) as InviteAssignment[];
+        const updatedAssignment = updatedAssignmentRows[0];
 
-        if (!updatedInvite) {
+        if (!updatedAssignment) {
           return null;
         }
 
-        const remainingUses = updatedInvite.totalUses - updatedInvite.usedUses;
+        const inviteRows = (await tx
+          .select()
+          .from(inviteCodes)
+          .where(eq(inviteCodes.id, input.inviteCodeId))
+          .limit(1)) as InviteRecord[];
+        const invite = inviteRows[0];
+        if (!invite) return null;
+        const remainingUses = invite.totalUses - updatedAssignment.usedUses;
 
         await tx
           .update(aiUsageRecords)
@@ -200,14 +217,6 @@ export function createAiUsageRepository(db: AiUsageDb, anonymousId: string) {
           })
           .where(eq(aiUsageRecords.id, input.usageRecordId))
           .returning();
-
-        if (remainingUses <= 0) {
-          await tx
-            .update(inviteCodes)
-            .set({ status: "exhausted", updatedAt: new Date() })
-            .where(eq(inviteCodes.id, input.inviteCodeId))
-            .returning();
-        }
 
         return { remainingUses };
       });

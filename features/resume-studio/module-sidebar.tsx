@@ -43,7 +43,7 @@ export function ModuleSidebar({
     <aside className="studio-sidebar" aria-label="简历模块">
       <div className="studio-sidebar-brand">
         <span className="brand-mark" aria-hidden="true">C</span>
-        <strong>CareerDeck</strong>
+        <strong className="brand-wordmark">CAREERDECK</strong>
       </div>
 
       <div className="studio-module-group">

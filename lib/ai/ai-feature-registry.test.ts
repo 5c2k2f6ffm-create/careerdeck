@@ -7,7 +7,7 @@ import {
 } from "@/lib/ai/ai-feature-registry";
 
 describe("AI feature registry", () => {
-  it("keeps JD matching behind an isolated reserved feature contract", () => {
+  it("keeps JD matching behind an isolated feature contract", () => {
     expect(resumeAiFeatureValues).toContain("jd_match");
 
     const config = getAiFeatureConfig("jd_match");
@@ -15,9 +15,9 @@ describe("AI feature registry", () => {
     expect(config).toMatchObject({
       key: "jd_match",
       label: "JD 匹配",
-      adapter: "reserved_skill",
+      adapter: "openai_prompt",
       requiresQuota: true,
-      status: "reserved",
+      status: "active",
     });
     expect(config.ownerModule).toBe("features/resume-studio/jd-match");
   });

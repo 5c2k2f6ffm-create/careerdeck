@@ -46,5 +46,35 @@ describe("resume studio version 2 storage", () => {
     expect(parsed?.state.modules.map((item) => item.id).slice(0, 3)).toEqual([
       "profile", "education", "summary",
     ]);
+    expect(parsed?.state.modules.find((item) => item.id === "certificates")).toMatchObject({
+      active: false,
+      title: "资格证书",
+    });
+    expect(parsed?.state.skills[0]).toMatchObject({
+      name: { value: "Excel", visible: true },
+      supplement: { value: "", visible: true },
+    });
+  });
+
+  it("migrates version 2 skill level into the new supplement field", () => {
+    const state = createInitialResumeStudioState() as unknown as Record<string, unknown>;
+    state.skills = [{
+      id: "old-skill",
+      name: { value: "英语能力", visible: true },
+      level: { value: "CET-6", visible: true },
+      date: { value: "2025-06", visible: true },
+    }];
+
+    const parsed = parseResumeStudioSnapshot(JSON.stringify({
+      version: 2,
+      savedAt: "2026-07-12T10:00:00.000Z",
+      state,
+    }));
+
+    expect(parsed?.state.skills).toEqual([{
+      id: "old-skill",
+      name: { value: "英语能力", visible: true },
+      supplement: { value: "CET-6", visible: true },
+    }]);
   });
 });

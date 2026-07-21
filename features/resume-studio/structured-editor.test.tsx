@@ -7,6 +7,25 @@ import { getLiveResumeStudioTemplates, getResumeStudioTemplate } from "@/feature
 describe("ResumeStudio structured editor", () => {
   beforeEach(() => window.localStorage.clear());
 
+  it("keeps the original addable modules and restores them with the leading plus", () => {
+    render(
+      <ResumeStudio
+        resumeTitle="测试简历"
+        template={getResumeStudioTemplate("professional")}
+        templates={getLiveResumeStudioTemplates()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "添加资格证书" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "添加语言能力" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "添加作品链接" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "添加自定义模块" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "添加资格证书" }));
+    expect(screen.getByRole("button", { name: "选择资格证书" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "资格证书" })).toBeInTheDocument();
+  });
+
   it("adds a real education form and maps each field to preview", () => {
     render(
       <ResumeStudio
@@ -48,5 +67,41 @@ describe("ResumeStudio structured editor", () => {
 
     expect(gpaInput).toHaveValue("3.7 / 4.0");
     expect(within(screen.getByLabelText("简历实时预览")).queryByText(/GPA/)).not.toBeInTheDocument();
+  });
+
+  it("uses supplement fields for skills and uses supplement wording everywhere", () => {
+    render(
+      <ResumeStudio
+        resumeTitle="测试简历"
+        template={getResumeStudioTemplate("professional")}
+        templates={getLiveResumeStudioTemplates()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "选择技能证书" }));
+    expect(screen.getByRole("textbox", { name: "技能或证书名称" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "补充" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "熟练程度或等级" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("获得时间")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "选择教育背景" }));
+    expect(screen.getByText("补充")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "添加补充" })).toBeInTheDocument();
+    expect(screen.queryByText("亮点")).not.toBeInTheDocument();
+  });
+
+  it("opens the theme editor from the upper-right toolbar", () => {
+    render(
+      <ResumeStudio
+        resumeTitle="测试简历"
+        template={getResumeStudioTemplate("professional")}
+        templates={getLiveResumeStudioTemplates()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "主题" }));
+    expect(screen.getByRole("complementary", { name: "主题编辑" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "应用药学主题" }));
+    expect(screen.getByLabelText("主题编辑")).toBeInTheDocument();
   });
 });

@@ -11,6 +11,13 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    exclude: [
+      "**/node_modules/**",
+      "**/.git/**",
+      "**/.next/**",
+      "**/.worktrees/**",
+      "**/.codex-temp-skills-search/**",
+    ],
     setupFiles: ["./vitest.setup.ts"],
   },
 });

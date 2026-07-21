@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { TemplateFilter } from "@/components/templates/template-filter";
@@ -30,12 +30,12 @@ const templates: ResumeTemplate[] = [
 ];
 
 describe("TemplateFilter", () => {
-  it("shows only the selected template category", () => {
+  it("keeps the template library limited to featured launch templates", () => {
     render(<TemplateFilter templates={templates} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "技术 / 产品" }));
-
-    expect(screen.getByText("技术模板")).toBeInTheDocument();
-    expect(screen.queryByText("通用模板")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "精选上线" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "技术 / 产品" })).not.toBeInTheDocument();
+    expect(screen.getByText("通用模板")).toBeInTheDocument();
+    expect(screen.queryByText("技术模板")).not.toBeInTheDocument();
   });
 });

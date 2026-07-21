@@ -19,6 +19,7 @@ describe("InviteCodeGenerator", () => {
               plainCode: "CD-8F4K-92MX",
               codePreview: "CD-****-92MX",
               totalUses: 3,
+              maxUsers: 50,
               status: "unused",
             },
           ],

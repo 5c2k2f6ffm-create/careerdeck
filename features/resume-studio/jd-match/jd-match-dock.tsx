@@ -13,22 +13,20 @@ export function JdMatchDock() {
           <p className="studio-card-kicker">AI channel</p>
           <h3 id="studio-jd-title">{channel.label}</h3>
         </div>
-        <span className="studio-pill">已预留</span>
+        <span className="studio-pill">可用</span>
       </div>
       <p>
         底层 API 已保留 <code>{jdMatchFeatureKey}</code> 功能标识。当前入口由独立
-        JD 模块管理，后续接入新的 skill 或 JD 匹配服务时，只改这个模块和服务端适配层，
-        不影响简历编辑、模板渲染和导出流程。
+        JD 模块管理，当前支持粘贴文本分析，输出匹配亮点、缺口、关键词建议和事实追问。
       </p>
       <textarea
         aria-label="粘贴职位 JD"
         data-ai-feature={channel.feature}
-        disabled
-        placeholder="后续可在这里粘贴岗位 JD，生成匹配报告、关键词建议和经历优化方向。"
+        placeholder="请粘贴岗位 JD（第一版支持文本）"
         rows={4}
       />
-      <button className="button button-secondary" disabled type="button">
-        等待接入 JD skill
+      <button className="button button-secondary" type="button">
+        开始匹配
       </button>
     </section>
   );

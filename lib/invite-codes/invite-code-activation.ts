@@ -5,6 +5,8 @@ type StudentInviteRecord = {
   status: InviteCodeStatus;
   totalUses: number;
   usedUses: number;
+  maxUsers?: number;
+  usedUsers?: number;
   userId: string | null;
   assignedName: string | null;
   expiresAt: Date | string | null;
@@ -46,7 +48,11 @@ export function getEffectiveInviteStatus(record: StudentInviteRecord, now = new 
     return "expired";
   }
 
-  if (remainingUses(record) <= 0 || record.status === "exhausted") {
+  if (
+    remainingUses(record) <= 0 ||
+    record.status === "exhausted" ||
+    (record.maxUsers !== undefined && (record.usedUsers ?? 0) >= record.maxUsers)
+  ) {
     return "exhausted";
   }
 
@@ -101,7 +107,7 @@ export function resolveInviteActivation(
     return {
       ok: false,
       error: "exhausted",
-      message: "本邀请码的 3 次 AI 机会已使用完毕",
+      message: "该邀请码已超过使用数量，请联系管理员",
     };
   }
 

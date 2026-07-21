@@ -83,4 +83,18 @@ describe("student invite activation rules", () => {
       message: "邀请码已过期",
     });
   });
+
+  it("shows the administrator message when the student limit is reached", () => {
+    const result = resolveInviteActivation(
+      { ...activeInvite, status: "active", maxUsers: 50, usedUsers: 50 },
+      "student-2",
+      new Date("2026-07-11T00:00:00.000Z"),
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      error: "exhausted",
+      message: "该邀请码已超过使用数量，请联系管理员",
+    });
+  });
 });

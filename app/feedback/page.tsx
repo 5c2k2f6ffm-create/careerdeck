@@ -20,6 +20,10 @@ export default function FeedbackPage() {
           <p>
             CareerDeck 不会因为反馈而保存你的全部简历资料；表单只记录你主动填写的反馈内容、关联页面和必要的处理记录。
           </p>
+          <div className="feedback-contact">
+            <img src="/wechat-contact.jpg" alt="微信二维码" />
+            <p>如有问题和需要可以联系我！</p>
+          </div>
           <Link className="button button-secondary" href="/invite">
             返回邀请码
           </Link>

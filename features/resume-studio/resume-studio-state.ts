@@ -1,9 +1,12 @@
 import type {
   ResumeEducationEntry,
+  ResumeExtraEntry,
+  ResumeExtraSectionId,
   ResumeField,
   ResumeModuleInstance,
   ResumeSkillEntry,
   ResumeStudioSectionId,
+  ResumeStudioAppearance,
   ResumeStudioState,
   ResumeStructuredExperienceEntry,
   ResumeStructuredProjectEntry,
@@ -16,10 +19,35 @@ const moduleTitles: Record<ResumeStudioSectionId, string> = {
   experience: "实践经历",
   projects: "项目经历",
   skills: "技能证书",
+  certificates: "资格证书",
+  languages: "语言能力",
+  portfolio: "作品链接",
+  custom: "自定义模块",
 };
+
+const initiallyInactiveModules = new Set<ResumeStudioSectionId>([
+  "certificates",
+  "languages",
+  "portfolio",
+  "custom",
+]);
 
 const field = (value = "", visible = true): ResumeField => ({ value, visible });
 const id = () => crypto.randomUUID();
+
+export const defaultResumeStudioAppearance: ResumeStudioAppearance = {
+  accentColor: "#1f4ea8",
+  headingColor: "#111827",
+  bodyColor: "#4b5563",
+  fontFamily: "microsoft-yahei",
+  fontScale: "medium",
+  lineHeight: 1.3,
+  sectionGap: 10,
+  pageMargin: 16,
+  borderStyle: "hairline",
+  contentWidth: "fit",
+  borderRadius: "pill",
+};
 
 export function createEmptyEducationEntry(): ResumeEducationEntry {
   return {
@@ -58,7 +86,11 @@ export function createEmptyProjectEntry(): ResumeStructuredProjectEntry {
 }
 
 export function createEmptySkillEntry(): ResumeSkillEntry {
-  return { id: id(), name: field(), level: field(), date: field() };
+  return { id: id(), name: field(), supplement: field() };
+}
+
+export function createEmptyExtraEntry(): ResumeExtraEntry {
+  return { id: id(), title: field(), subtitle: field(), date: field(), detail: field() };
 }
 
 export function createInitialResumeStudioState(
@@ -67,7 +99,7 @@ export function createInitialResumeStudioState(
   const modules: ResumeModuleInstance[] = Object.entries(moduleTitles).map(([moduleId, title]) => ({
     id: moduleId as ResumeStudioSectionId,
     title,
-    active: true,
+    active: !initiallyInactiveModules.has(moduleId as ResumeStudioSectionId),
     visible: true,
   }));
 
@@ -75,6 +107,7 @@ export function createInitialResumeStudioState(
     selectedTemplateId,
     selectedModuleId: "profile",
     photoShape: "circle",
+    appearance: { ...defaultResumeStudioAppearance },
     modules,
     profile: {
       photoDataUrl: "",
@@ -128,8 +161,21 @@ export function createInitialResumeStudioState(
         highlights: [{ id: id(), value: "整理 260+ 条岗位要求，归纳 8 类核心能力", visible: true }],
       },
     ],
-    skills: [{ ...createEmptySkillEntry(), name: field("Excel"), level: field("熟练") }],
+    skills: [{ ...createEmptySkillEntry(), name: field("英语能力"), supplement: field("CET-4/6，可独立研读医疗 AI、前沿诊疗技术等英文文献与行业报告") }],
+    extraSections: {
+      certificates: [createEmptyExtraEntry()],
+      languages: [createEmptyExtraEntry()],
+      portfolio: [createEmptyExtraEntry()],
+      custom: [createEmptyExtraEntry()],
+    },
   };
+}
+
+export function setAppearance(
+  state: ResumeStudioState,
+  patch: Partial<ResumeStudioAppearance>,
+): ResumeStudioState {
+  return { ...state, appearance: { ...state.appearance, ...patch } };
 }
 
 export function renameModule(
@@ -356,4 +402,71 @@ export function removeHighlight(
         : entry,
     ),
   } as ResumeStudioState;
+}
+
+export function appendExtraEntry(
+  state: ResumeStudioState,
+  moduleId: ResumeExtraSectionId,
+): ResumeStudioState {
+  return {
+    ...state,
+    extraSections: {
+      ...state.extraSections,
+      [moduleId]: [...state.extraSections[moduleId], createEmptyExtraEntry()],
+    },
+  };
+}
+
+export function removeExtraEntry(
+  state: ResumeStudioState,
+  moduleId: ResumeExtraSectionId,
+  entryId: string,
+): ResumeStudioState {
+  return {
+    ...state,
+    extraSections: {
+      ...state.extraSections,
+      [moduleId]: state.extraSections[moduleId].filter((entry) => entry.id !== entryId),
+    },
+  };
+}
+
+export function setExtraFieldValue(
+  state: ResumeStudioState,
+  moduleId: ResumeExtraSectionId,
+  entryId: string,
+  fieldKey: keyof Omit<ResumeExtraEntry, "id">,
+  value: string,
+): ResumeStudioState {
+  return {
+    ...state,
+    extraSections: {
+      ...state.extraSections,
+      [moduleId]: state.extraSections[moduleId].map((entry) =>
+        entry.id === entryId
+          ? { ...entry, [fieldKey]: { ...entry[fieldKey], value } }
+          : entry,
+      ),
+    },
+  };
+}
+
+export function setExtraFieldVisibility(
+  state: ResumeStudioState,
+  moduleId: ResumeExtraSectionId,
+  entryId: string,
+  fieldKey: keyof Omit<ResumeExtraEntry, "id">,
+  visible: boolean,
+): ResumeStudioState {
+  return {
+    ...state,
+    extraSections: {
+      ...state.extraSections,
+      [moduleId]: state.extraSections[moduleId].map((entry) =>
+        entry.id === entryId
+          ? { ...entry, [fieldKey]: { ...entry[fieldKey], visible } }
+          : entry,
+      ),
+    },
+  };
 }

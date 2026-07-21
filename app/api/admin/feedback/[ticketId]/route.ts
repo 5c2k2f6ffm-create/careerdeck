@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { adminCookieName } from "@/lib/admin/admin-auth";
-import { validateAdminSessionToken } from "@/lib/admin/admin-session";
+import { getAdminDeviceFingerprint, validateAdminSessionToken } from "@/lib/admin/admin-session";
 import { getDb } from "@/lib/db/connection";
 import {
   type FeedbackDb,
@@ -31,6 +31,8 @@ async function requireAdmin(request: Request) {
   return validateAdminSessionToken(
     token ?? undefined,
     process.env.CAREERDECK_SESSION_SECRET ?? "",
+    new Date(),
+    getAdminDeviceFingerprint(request.headers),
   );
 }
 

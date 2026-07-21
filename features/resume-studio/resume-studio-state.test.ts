@@ -10,6 +10,7 @@ import {
   restoreModule,
   setEntryFieldValue,
   setEntryFieldVisibility,
+  setAppearance,
 } from "@/features/resume-studio/resume-studio-state";
 
 describe("resume studio structured state", () => {
@@ -68,4 +69,13 @@ describe("resume studio structured state", () => {
     expect(edited.education[1].major.value).toBe("药物分析");
     expect(removed.education).toHaveLength(1);
   });
+
+  it("updates appearance settings without changing resume content", () => {
+    const state = createInitialResumeStudioState();
+    const next = setAppearance(state, { accentColor: "#0f766e", lineHeight: 1.5, pageMargin: 20 });
+
+    expect(next.appearance).toMatchObject({ accentColor: "#0f766e", lineHeight: 1.5, pageMargin: 20 });
+    expect(next.profile.name.value).toBe(state.profile.name.value);
+  });
+
 });

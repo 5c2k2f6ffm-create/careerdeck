@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 import type { CareerDeckRole } from "@/lib/admin/admin-auth";
 
@@ -6,6 +6,7 @@ export type AdminSessionPayload = {
   adminUserId: string;
   role: Extract<CareerDeckRole, "admin" | "owner">;
   exp: number;
+  deviceFingerprint?: string;
 };
 
 type CreateAdminSessionTokenInput = {
@@ -13,6 +14,7 @@ type CreateAdminSessionTokenInput = {
   role: Extract<CareerDeckRole, "admin" | "owner">;
   secret: string;
   expiresAt: Date;
+  deviceFingerprint?: string;
 };
 
 function base64UrlEncode(value: string) {
@@ -35,7 +37,7 @@ function secureCompare(first: string, second: string) {
 }
 
 export function getAdminLoginMode() {
-  if (!process.env.CAREERDECK_OWNER_EMAIL || !process.env.CAREERDECK_OWNER_PASSWORD_HASH) {
+  if (!process.env.CAREERDECK_ADMIN_DEVICE_CODE && (!process.env.CAREERDECK_OWNER_EMAIL || !process.env.CAREERDECK_OWNER_PASSWORD_HASH)) {
     return {
       enabled: false,
       reason: "Owner credentials are not configured.",
@@ -44,7 +46,7 @@ export function getAdminLoginMode() {
 
   return {
     enabled: true,
-    reason: "Owner credentials are configured.",
+    reason: process.env.CAREERDECK_ADMIN_DEVICE_CODE ? "设备绑定码已配置。" : "Owner credentials are configured.",
   };
 }
 
@@ -53,6 +55,7 @@ export async function createAdminSessionToken(input: CreateAdminSessionTokenInpu
     adminUserId: input.adminUserId,
     role: input.role,
     exp: input.expiresAt.getTime(),
+    ...(input.deviceFingerprint ? { deviceFingerprint: input.deviceFingerprint } : {}),
   };
   const encodedPayload = base64UrlEncode(JSON.stringify(payload));
   const signature = sign(encodedPayload, input.secret);
@@ -64,6 +67,7 @@ export async function validateAdminSessionToken(
   token: string | undefined,
   secret: string,
   now = new Date(),
+  deviceFingerprint?: string,
 ) {
   if (!token || !secret) {
     return null;
@@ -82,6 +86,8 @@ export async function validateAdminSessionToken(
       return null;
     }
 
+    if (payload.deviceFingerprint && deviceFingerprint && payload.deviceFingerprint !== deviceFingerprint) return null;
+
     return {
       adminUserId: payload.adminUserId,
       role: payload.role,
@@ -89,4 +95,9 @@ export async function validateAdminSessionToken(
   } catch {
     return null;
   }
+}
+
+export function getAdminDeviceFingerprint(headers: Headers) {
+  const raw = [headers.get("user-agent") ?? "", headers.get("accept-language") ?? ""].join("|");
+  return createHash("sha256").update(raw).digest("hex");
 }

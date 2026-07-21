@@ -33,17 +33,16 @@ const aiFeatureConfigs = {
     requiresQuota: true,
     status: "active",
     ownerModule: "features/resume-studio",
-    instruction: "将学生提供的经历改写为更清晰、有结果导向的简历要点。",
+    instruction: "将学生提供的经历或单条简历字段直接改写为更清晰、有结果导向的简历要点。即使输入很短，也必须直接返回改写后的中文文本，不能反问、拒绝或要求用户补充信息。只输出 1-4 条可直接粘贴的文本，每条一行；不要输出标题、Markdown、分析过程、待补充事实、风险表达或面试追问。",
   },
   jd_match: {
     key: "jd_match",
     label: "JD 匹配",
-    adapter: "reserved_skill",
+    adapter: "openai_prompt",
     requiresQuota: true,
-    status: "reserved",
+    status: "active",
     ownerModule: "features/resume-studio/jd-match",
-    instruction:
-      "只输出岗位匹配分析，包括匹配亮点、缺口、关键词建议和可优化的简历段落方向。",
+    instruction: "只输出岗位匹配分析，包括匹配亮点、能力缺口、关键词建议和可优化的简历段落方向。",
   },
 } satisfies Record<ResumeAiFeature, AiFeatureConfig>;
 
@@ -61,6 +60,10 @@ export function buildAiPrompt(feature: ResumeAiFeature, input: string) {
   return [
     "You are CareerDeck, a free student resume assistant.",
     "Do not mention paid plans, memberships, purchases, watermarks, or upgrades.",
+    "你是事实锁定的简历表达优化器，只能基于用户提供的事实进行重写。",
+    "不得新增公司、数字、奖项、技能或成果；缺少证据时必须标记为：待补充事实。",
+    "输出中请区分：可直接使用、待补充事实、风险表达、面试追问。",
+    "任何强化后的表述都要能够被用户在面试中解释和举证。",
     `功能：${config.label}`,
     config.instruction,
     "Return useful, plain text Chinese output.",

@@ -13,6 +13,8 @@ export type InviteCodeAdminRecord = {
   status: InviteCodeStatus;
   totalUses: number;
   usedUses: number;
+  maxUsers: number;
+  usedUsers: number;
   assignedName: string | null;
   note: string | null;
   expiresAt: string | null;
@@ -25,6 +27,7 @@ export type InviteCodeAdminRecord = {
 export type InviteCodeAdminRow = Omit<InviteCodeAdminRecord, "codeHash"> & {
   id: string;
   remainingUses: number;
+  remainingUsers: number;
 };
 
 type CreateInviteCodeBatchInput = {
@@ -32,6 +35,7 @@ type CreateInviteCodeBatchInput = {
   hashSecret: string;
   createdBy: string;
   totalUses?: number;
+  maxUsers?: number;
   assignedName?: string | null;
   note?: string | null;
   expiresAt?: string | null;
@@ -48,6 +52,8 @@ export function createInviteCodeBatch(input: CreateInviteCodeBatchInput) {
       status: "unused",
       totalUses: input.totalUses ?? 3,
       usedUses: 0,
+      maxUsers: input.maxUsers ?? 50,
+      usedUsers: 0,
       assignedName: input.assignedName ?? null,
       note: input.note ?? null,
       expiresAt: input.expiresAt ?? null,
@@ -69,6 +75,7 @@ export function toAdminInviteCodeRow(record: Omit<InviteCodeAdminRecord, "codeHa
     ...record,
     id: record.id ?? "pending",
     remainingUses: Math.max(record.totalUses - record.usedUses, 0),
+    remainingUsers: Math.max(record.maxUsers - record.usedUsers, 0),
   } satisfies InviteCodeAdminRow;
 }
 

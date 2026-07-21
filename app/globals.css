@@ -72,6 +72,15 @@ input {
   border-radius: 7px;
   color: var(--accent-contrast);
   background: var(--accent);
+  border: 1px solid #334155;
+  font-weight: 800;
+  letter-spacing: -0.08em;
+}
+
+.brand-wordmark {
+  letter-spacing: 0.08em;
+  font-weight: 800;
+  font-size: 13px;
 }
 
 .site-navigation {
@@ -223,6 +232,73 @@ input {
 .invite-success {
   color: #087443;
   font-weight: 700;
+}
+
+.feedback-contact {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.feedback-contact img {
+  width: 132px;
+  height: 168px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+}
+
+.feedback-contact p {
+  margin: 0;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.admin-code-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.admin-code-list h2 {
+  margin: 0;
+}
+
+.admin-code-list p {
+  color: var(--text-muted);
+}
+
+.admin-code-list-items {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-code-list-items li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.admin-code-list-items li > div {
+  display: grid;
+  gap: 5px;
+}
+
+.admin-code-list-items span {
+  color: var(--text-muted);
+  font-size: 13px;
 }
 
 .invite-faq {
@@ -423,22 +499,22 @@ input {
 
 .studio-template-preview-blue .studio-preview-header span,
 .studio-resume-blue .studio-resume-header {
-  background: #1f5eff;
+  background: var(--resume-accent, #1f5eff);
 }
 
 .studio-template-preview-graphite .studio-preview-header span,
 .studio-resume-graphite .studio-resume-header {
-  background: #2f333a;
+  background: var(--resume-accent, #2f333a);
 }
 
 .studio-template-preview-warm .studio-preview-header span,
 .studio-resume-warm .studio-resume-header {
-  background: #9f5f46;
+  background: var(--resume-accent, #9f5f46);
 }
 
 .studio-template-preview-green .studio-preview-header span,
 .studio-resume-green .studio-resume-header {
-  background: #17735f;
+  background: var(--resume-accent, #17735f);
 }
 
 .status-label {
@@ -657,7 +733,7 @@ input {
 }
 
 .resume-card-preview-graphite {
-  color: white;
+  color: var(--resume-header-text, #ffffff);
   background: #2f333a;
 }
 
@@ -782,6 +858,196 @@ input {
   padding: 0 9px;
   border-radius: 7px;
   font-size: 13px;
+}
+
+.studio-theme-panel {
+  position: absolute;
+  z-index: 45;
+  top: 44px;
+  right: 0;
+  display: grid;
+  align-content: start;
+  width: min(340px, calc(100vw - 24px));
+  max-height: calc(100vh - 56px);
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid #dfe3ea;
+  border-top: 0;
+  background: #ffffff;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.18);
+}
+
+.studio-theme-heading,
+.studio-theme-heading > div,
+.studio-theme-section h3 {
+  margin: 0;
+}
+
+.studio-theme-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.studio-theme-heading p {
+  margin: 0 0 2px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.studio-theme-heading h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.studio-theme-heading button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #6b7280;
+  background: transparent;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.studio-theme-section {
+  display: grid;
+  gap: 9px;
+  padding: 14px 0;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.studio-theme-section h3 {
+  color: #374151;
+  font-size: 12px;
+}
+
+.studio-theme-template-grid,
+.studio-theme-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.studio-theme-template,
+.studio-theme-preset {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 7px 4px;
+  border: 1px solid #e2e6ed;
+  border-radius: 7px;
+  color: #374151;
+  background: #ffffff;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.studio-theme-template[aria-pressed="true"],
+.studio-theme-preset:hover,
+.studio-theme-template:hover {
+  border-color: #178b73;
+  box-shadow: 0 0 0 2px rgba(23, 139, 115, 0.12);
+}
+
+.studio-theme-thumb {
+  display: block;
+  width: 58px;
+  height: 34px;
+  border: 1px solid #dfe3ea;
+  border-radius: 4px;
+  background: linear-gradient(to bottom, #1f4ea8 0 42%, #ffffff 42% 100%);
+}
+
+.studio-theme-thumb-ink { background: linear-gradient(to bottom, #ffffff 0 42%, #ffffff 42% 100%); border-bottom: 2px solid #1f4ea8; }
+.studio-theme-thumb-blue { background: linear-gradient(to bottom, #2563eb 0 42%, #ffffff 42% 100%); }
+.studio-theme-thumb-green { background: linear-gradient(to bottom, #17735f 0 42%, #ffffff 42% 100%); }
+.studio-theme-thumb-graphite { background: linear-gradient(to bottom, #2f333a 0 42%, #ffffff 42% 100%); }
+.studio-theme-thumb-warm { background: linear-gradient(to bottom, #9f5f46 0 42%, #ffffff 42% 100%); }
+
+.studio-theme-preset > span {
+  display: flex;
+  gap: 4px;
+}
+
+.studio-theme-preset i {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.studio-theme-color-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.studio-theme-color-grid label,
+.studio-theme-control,
+.studio-theme-range {
+  display: grid;
+  gap: 5px;
+  color: #6b7280;
+  font-size: 11px;
+}
+
+.studio-theme-color-grid input {
+  width: 100%;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid #dfe3ea;
+  border-radius: 5px;
+  background: #ffffff;
+}
+
+.studio-theme-control select {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid #dfe3ea;
+  border-radius: 6px;
+  color: #111827;
+  background: #ffffff;
+  font: inherit;
+}
+
+.studio-theme-segmented {
+  display: flex;
+  gap: 4px;
+}
+
+.studio-theme-segmented button {
+  flex: 1;
+  min-height: 30px;
+  border: 1px solid #dfe3ea;
+  border-radius: 6px;
+  color: #4b5563;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.studio-theme-segmented button[aria-pressed="true"] {
+  border-color: #178b73;
+  color: #0f766e;
+  background: #edf9f5;
+}
+
+.studio-theme-range output {
+  justify-self: end;
+  margin-top: -20px;
+  color: #374151;
+}
+
+.studio-theme-range input[type="range"] {
+  width: 100%;
+  accent-color: #178b73;
 }
 
 .studio-body {
@@ -1123,10 +1389,15 @@ input {
   padding: 0 10px;
   border: 1px solid #dfe3ea;
   border-radius: 7px;
+  box-sizing: border-box;
+  line-height: 1.3;
 }
 
 .studio-add-detail,
 .studio-add-entry {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
   min-height: 38px;
   border: 1px solid #d9e0e8;
   border-radius: 6px;
@@ -1190,7 +1461,7 @@ input {
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(15, 23, 42, 0.48);
+  background: rgba(17, 24, 39, 0.42);
 }
 
 .studio-dialog {
@@ -1200,8 +1471,8 @@ input {
   max-height: calc(100vh - 40px);
   overflow: auto;
   padding: 18px;
-  border: 1px solid #d9e0e8;
-  border-radius: 8px;
+  border: 1px solid #111827;
+  border-radius: 12px;
   background: #ffffff;
   box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
 }
@@ -1272,15 +1543,29 @@ input {
 .studio-dialog-actions button {
   min-height: 38px;
   padding: 0 13px;
-  border: 1px solid #d5dce6;
-  border-radius: 6px;
+  border: 1px solid #cfd4dc;
+  border-radius: 8px;
   background: #ffffff;
+  color: #111827;
+  cursor: pointer;
 }
 
+.studio-dialog-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.studio-ai-composer .button-primary,
 .studio-dialog-actions button:last-child:not(:disabled) {
   color: #ffffff;
-  border-color: #1f5eff;
-  background: #1f5eff;
+  border-color: #111827;
+  background: #111827;
+}
+
+.studio-ai-composer .button-primary:hover:not(:disabled),
+.studio-dialog-actions button:last-child:not(:disabled):hover {
+  border-color: #374151;
+  background: #374151;
 }
 
 .studio-dialog-error {
@@ -1356,6 +1641,9 @@ input {
 }
 
 .studio-segmented button {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
   min-height: 26px;
   padding: 0 10px;
   border: 0;
@@ -1392,6 +1680,7 @@ input {
 .studio-field select,
 .studio-field textarea,
 .studio-jd-dock textarea {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   padding: 10px 12px;
@@ -1402,6 +1691,187 @@ input {
   box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.03);
   font: inherit;
   font-size: 14px;
+  line-height: 1.3;
+}
+
+.studio-ai-field-control {
+  display: grid;
+  gap: 8px;
+}
+
+.studio-field-ai-button {
+  align-self: start;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-muted);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 12px;
+  min-height: 30px;
+  padding: 4px 10px;
+}
+
+.studio-field-ai-button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.studio-field-ai-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* AI assistant is opened from the assistant surface; keep the top toolbar focused on document actions. */
+.studio-toolbar > button:nth-child(6) {
+  display: none;
+}
+
+.studio-toolbar > button:nth-child(-n+2) {
+  display: none;
+}
+
+.studio-history-controls {
+  position: absolute;
+  top: 12px;
+  left: 250px;
+  display: flex;
+  gap: 4px;
+}
+
+.studio-history-controls button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #d9e2ec;
+  border-radius: 6px;
+  color: #334155;
+  background: #ffffff;
+}
+
+.studio-history-controls button:disabled {
+  cursor: not-allowed;
+  opacity: .4;
+}
+
+.studio-ai-assistant {
+  width: min(680px, 100%);
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+  border-color: #111827;
+}
+
+.studio-ai-assistant-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  color: #ffffff;
+  background: #111827;
+}
+
+.studio-ai-assistant-header p,
+.studio-ai-assistant-header h2 {
+  margin: 0;
+}
+
+.studio-ai-assistant-header p {
+  font-size: 12px;
+  opacity: 0.78;
+}
+
+.studio-ai-assistant-header h2 {
+  margin-top: 3px;
+  font-size: 19px;
+}
+
+.studio-ai-assistant-header button {
+  width: 32px;
+  height: 32px;
+  color: #ffffff;
+  border: 1px solid rgba(255,255,255,.55);
+  border-radius: 8px;
+  background: transparent;
+}
+
+.studio-ai-chat {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 280px;
+  max-height: 46vh;
+  overflow: auto;
+  padding: 20px;
+  background: #f5f5f7;
+}
+
+.studio-ai-bubble {
+  max-width: 86%;
+  padding: 12px 14px;
+  color: #111827;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.studio-ai-bubble p { margin: 6px 0 0; }
+
+.studio-ai-composer {
+  padding: 14px 16px 16px;
+  border-top: 1px solid #d1d5db;
+  background: #ffffff;
+}
+
+.studio-ai-composer textarea {
+  width: 100%;
+  resize: vertical;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+
+.studio-ai-composer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.studio-ai-model-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.studio-ai-model-picker select {
+  padding: 7px 28px 7px 10px;
+  color: #334155;
+  border: 1px solid #cfd4dc;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.studio-dialog textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.studio-ai-result {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f8fafc;
+  white-space: pre-wrap;
+}
+
+.studio-ai-result p {
+  margin: 8px 0 0;
+  line-height: 1.65;
 }
 
 .studio-field input,
@@ -1507,23 +1977,50 @@ input {
 }
 
 .studio-paper-stage {
+  position: relative;
   min-height: 0;
-  overflow: auto;
-  padding: 18px 28px 70px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 18px 16px 70px;
+}
+
+.studio-paper-preview-frame {
+  position: relative;
+  width: 100%;
+}
+
+.studio-paper-preview-canvas {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 210mm;
+  transform-origin: top center;
 }
 
 .studio-resume-paper {
   box-sizing: border-box;
   display: grid;
-  gap: 18px;
-  width: min(680px, 100%);
-  min-height: 960px;
+  gap: var(--resume-section-gap, 10pt);
+  width: 210mm;
+  min-width: 210mm;
+  min-height: 297mm;
   margin: 0 auto;
-  padding: 48px;
-  border: 1px solid #dfe3ea;
+  padding: var(--resume-page-margin, 16mm);
+  border: 1px solid var(--resume-border, #dfe3ea);
   background: #ffffff;
   box-shadow: 0 22px 65px rgba(15, 23, 42, 0.13);
+  font-family: var(--resume-font-family, "Microsoft YaHei", Arial, sans-serif);
+  font-size: var(--resume-font-size, 10.5pt);
+  line-height: var(--resume-line-height, 1.3);
+  overflow-x: clip;
+  overflow-wrap: anywhere;
   transform-origin: top center;
+}
+
+.studio-resume-paper,
+.studio-resume-paper * {
+  max-width: 100%;
+  min-width: 0;
 }
 
 .studio-resume-paper h2,
@@ -1534,16 +2031,19 @@ input {
 
 .studio-resume-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 18px;
-  margin: -48px -48px 8px;
-  padding: 32px 48px;
+  box-sizing: border-box;
+  margin: calc(var(--resume-page-margin, 16mm) * -1) calc(var(--resume-page-margin, 16mm) * -1) 3mm;
+  padding: 3mm var(--resume-page-margin, 16mm) 3mm;
   color: white;
-  background: var(--accent);
+  background: var(--resume-accent, var(--accent));
 }
 
 .studio-resume-header h2 {
-  font-size: 30px;
+  font-size: 14pt;
+  line-height: 1.15;
 }
 
 .studio-resume-header p,
@@ -1551,9 +2051,46 @@ input {
   color: rgba(255, 255, 255, 0.82);
 }
 
+.studio-resume-header .studio-resume-headline {
+  font-weight: 700;
+}
+
 .studio-resume-header span {
-  max-width: 260px;
+  flex: 0 1 78mm;
+  max-width: 78mm;
+  font-size: 9.5pt;
+  overflow-wrap: anywhere;
   text-align: right;
+  word-break: break-word;
+}
+
+.studio-resume-profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-resume-profile-meta li {
+  color: inherit;
+  font-size: 9.5pt;
+  line-height: 1.25;
+}
+
+.studio-resume-ink .studio-resume-header {
+  color: var(--resume-heading, #111827);
+  background: #ffffff;
+  border-bottom: 2px solid var(--resume-accent, #1f4ea8);
+  inline-size: calc(100% + (var(--resume-page-margin, 16mm) * 2));
+  max-inline-size: calc(100% + (var(--resume-page-margin, 16mm) * 2));
+}
+
+.studio-resume-ink .studio-resume-header p,
+.studio-resume-ink .studio-resume-header span,
+.studio-resume-ink .studio-resume-profile-meta li {
+  color: var(--resume-body, #4b5563);
 }
 
 .studio-resume-header-inline {
@@ -1578,40 +2115,83 @@ input {
 
 .studio-resume-paper section {
   display: grid;
-  gap: 8px;
+  gap: var(--resume-section-gap, 10pt);
 }
 
 .studio-resume-paper h3 {
   padding-bottom: 6px;
-  border-bottom: 1px solid #dfe3ea;
-  color: #111827;
-  font-size: 14px;
-  letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--resume-border, #dfe3ea);
+  color: var(--resume-heading, #111827);
+  font-size: 11pt;
+  letter-spacing: 0;
 }
 
 .studio-resume-paper p,
 .studio-resume-paper li,
 .studio-resume-entry span {
-  color: #4b5563;
-  line-height: 1.55;
+  color: var(--resume-body, #4b5563);
+  line-height: var(--resume-line-height, 1.3);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.studio-resume-paper:not(.studio-resume-ink) .studio-resume-header p,
+.studio-resume-paper:not(.studio-resume-ink) .studio-resume-header span,
+.studio-resume-paper:not(.studio-resume-ink) .studio-resume-header .studio-resume-profile-meta li {
+  color: var(--resume-header-text, #ffffff);
+  opacity: 0.82;
 }
 
 .studio-resume-entry {
   display: grid;
   gap: 5px;
+  max-width: 100%;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.studio-resume-entry strong {
+  font-size: 10.5pt;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.studio-resume-entry span {
+  flex: 0 1 32%;
+  min-width: 0;
+  max-width: 32%;
+  font-size: 9.5pt;
+  overflow-wrap: anywhere;
+  text-align: right;
 }
 
 .studio-resume-entry > div {
   display: flex;
   justify-content: space-between;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.studio-resume-entry > div strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .studio-resume-entry ul {
   display: grid;
   gap: 4px;
+  max-width: 100%;
   margin: 0;
   padding-left: 18px;
+}
+
+.studio-resume-entry li {
+  min-width: 0;
 }
 
 .studio-skill-list {
@@ -1621,17 +2201,35 @@ input {
 }
 
 .studio-skill-list span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  width: var(--resume-chip-width, max-content);
+  max-width: 100%;
+  min-width: 0;
+  min-height: 32px;
   padding: 5px 8px;
-  border: 1px solid #dfe3ea;
-  border-radius: 999px;
+  border: 1px solid var(--resume-border, #dfe3ea);
+  border-radius: var(--resume-radius, 999px);
   color: #374151;
   background: #f8fafc;
   font-size: 12px;
+  line-height: var(--resume-line-height, 1.3);
+  text-align: left;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .studio-resume-sidebar {
   grid-template-columns: 0.44fr 1fr;
+  grid-auto-rows: max-content;
   align-items: start;
+}
+
+.studio-resume-sidebar > *,
+.studio-resume-two-column > * {
+  min-width: 0;
 }
 
 .studio-resume-sidebar .studio-resume-header {
@@ -1648,6 +2246,7 @@ input {
 
 .studio-resume-two-column {
   grid-template-columns: 1fr 1fr;
+  grid-auto-rows: max-content;
   align-items: start;
 }
 
@@ -1662,8 +2261,77 @@ input {
 
 .studio-resume-compact {
   gap: 12px;
-  min-height: 820px;
-  padding: 42px;
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    width: 210mm;
+    min-width: 210mm;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .studio-resume-paper,
+  .studio-resume-paper * {
+    visibility: visible !important;
+  }
+
+  .studio-workbench,
+  .studio-body,
+  .studio-preview-panel,
+  .studio-paper-stage {
+    display: block !important;
+    width: 210mm !important;
+    min-width: 210mm !important;
+    max-width: 210mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .studio-topbar,
+  .studio-sidebar,
+  .studio-editor-panel,
+  .studio-preview-heading,
+  .studio-theme-panel {
+    display: none !important;
+  }
+
+  .studio-resume-paper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 210mm;
+    min-width: 210mm;
+    min-height: 297mm;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .studio-resume-paper h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
 }
 
 .resume-paper {

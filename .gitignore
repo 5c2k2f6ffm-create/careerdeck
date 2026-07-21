@@ -4,12 +4,14 @@ node_modules/
 out/
 coverage/
 *.tsbuildinfo
+.pnpm-store/
 
 # Environment secrets
 .env
 .env.local
 .env.*.local
 !.env.example
+.careerDeckPgPassword.txt
 
 # Local development tools and previews
 .tools/
@@ -18,6 +20,10 @@ coverage/
 .preview-server/
 .codex-temp-skills-search/
 .worktrees/
+.vercel/
+.next-*.log
+.next-*.pid
+.next-*.job
 
 # Editor and operating system files
 .vscode/

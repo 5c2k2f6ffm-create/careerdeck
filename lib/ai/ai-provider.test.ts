@@ -22,7 +22,16 @@ describe("CareerDeck AI provider", () => {
       baseUrl: "https://api.deepseek.com",
       model: "deepseek-chat",
       apiKeyConfigured: true,
+      apiKeySource: "platform",
     });
+  });
+
+  it("keeps the key source explicit for future user-provided keys", () => {
+    expect(getAiSettings({
+      CAREERDECK_AI_PROVIDER: "deepseek",
+      CAREERDECK_AI_API_KEY: "server-secret",
+      CAREERDECK_AI_KEY_SOURCE: "user_key",
+    })).toMatchObject({ apiKeySource: "user_key" });
   });
 
   it("uses the Qwen compatible endpoint when configured", () => {

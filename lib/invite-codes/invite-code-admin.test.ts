@@ -17,6 +17,7 @@ describe("admin invite code utilities", () => {
     expect(batch).toHaveLength(3);
     expect(new Set(batch.map((item) => item.plainCode)).size).toBe(3);
     expect(batch.every((item) => item.record.totalUses === 3)).toBe(true);
+    expect(batch.every((item) => item.record.maxUsers === 50)).toBe(true);
     expect(batch.every((item) => item.record.usedUses === 0)).toBe(true);
     expect(batch.every((item) => item.record.status === "unused")).toBe(true);
     expect(batch.every((item) => item.record.codeHash.startsWith("sha256:"))).toBe(true);
@@ -30,6 +31,8 @@ describe("admin invite code utilities", () => {
       status: "active",
       totalUses: 3,
       usedUses: 1,
+      maxUsers: 50,
+      usedUsers: 1,
       assignedName: "Li Hua",
       note: "campus pilot",
       expiresAt: null,

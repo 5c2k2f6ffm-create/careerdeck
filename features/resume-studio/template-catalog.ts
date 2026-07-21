@@ -34,17 +34,6 @@ const launchTemplateSeeds: TemplateSeed[] = [
     featuredRank: 4,
   },
   {
-    id: "modern",
-    name: "现代清晰",
-    sourceFamily: "Modern",
-    category: "core",
-    description: "信息层级清楚，适合产品、互联网和综合岗位。",
-    layout: "two-column",
-    theme: "blue",
-    sections: ["核心优势", "项目经历", "实习经历", "技能"],
-    featuredRank: 3,
-  },
-  {
     id: "professional",
     name: "专业标准",
     sourceFamily: "Professional",
@@ -67,15 +56,26 @@ const launchTemplateSeeds: TemplateSeed[] = [
     featuredRank: 5,
   },
   {
-    id: "corporate",
-    name: "商务标准",
-    sourceFamily: "Corporate",
-    category: "business",
-    description: "适合金融、咨询、运营和商科岗位。",
-    layout: "sidebar",
-    theme: "graphite",
-    sections: ["核心能力", "实习经历", "商业项目", "证书"],
-    featuredRank: 2,
+    id: "academic",
+    name: "学术科研",
+    sourceFamily: "Academic",
+    category: "campus",
+    description: "突出科研课题、实验方法、论文成果和升学申请信息。",
+    layout: "single-column",
+    theme: "blue",
+    sections: ["教育背景", "科研经历", "项目经历", "技能或证书"],
+    featuredRank: 6,
+  },
+  {
+    id: "pharmacy",
+    name: "药学医药生命科学",
+    sourceFamily: "Pharmacy",
+    category: "campus",
+    description: "面向药学、医药研发、QC/QA、临床实践和注册事务方向。",
+    layout: "timeline",
+    theme: "green",
+    sections: ["教育背景", "药学实习", "科研实验", "专业技能", "证书与培训"],
+    featuredRank: 7,
   },
 ];
 
@@ -84,7 +84,6 @@ const plannedTemplateSeeds: TemplateSeed[] = [
   ["creative", "创意分栏", "Creative", "creative", "使用不对称分栏，适合创意和内容岗位。", "two-column", "warm"],
   ["executive", "高阶管理", "Executive", "business", "强调成果与领导力，适合高年级和管理培训项目。", "sidebar", "graphite"],
   ["elegant", "优雅排版", "Elegant", "creative", "克制的标题和留白，适合品牌与内容方向。", "single-column", "warm"],
-  ["academic", "学术申请", "Academic", "campus", "适合研究助理、交换申请和升学材料。", "timeline", "blue"],
   ["developer", "开发者", "Developer", "tech", "突出技术栈、项目链接和工程实践。", "sidebar", "graphite"],
   ["designer", "设计作品", "Designer", "creative", "突出作品链接、设计过程和项目成果。", "two-column", "warm"],
   ["finance", "金融求职", "Finance", "business", "突出课程、实习、证书和量化成果。", "compact", "graphite"],
@@ -146,7 +145,9 @@ const plannedTemplateSeeds: TemplateSeed[] = [
   } as TemplateSeed),
 );
 
-const allSeeds = [...launchTemplateSeeds, ...plannedTemplateSeeds];
+void plannedTemplateSeeds;
+
+const allSeeds = launchTemplateSeeds;
 
 export const resumeStudioTemplates: ResumeStudioTemplate[] = allSeeds.map((template) => ({
   ...template,

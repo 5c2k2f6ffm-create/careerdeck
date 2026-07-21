@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { AdminShell } from "@/components/admin/admin-shell";
 import { InviteCodeGenerator } from "@/components/admin/invite-code-generator";
+import { InviteCodeList } from "@/components/admin/invite-code-list";
 import { requireAdminPage } from "@/lib/admin/require-admin-page";
 import { getDatabaseStatus } from "@/lib/db/connection";
 
@@ -24,6 +25,7 @@ export default async function AdminInviteCodesPage() {
       </div>
 
       <InviteCodeGenerator />
+      <InviteCodeList />
 
       <div className="admin-stat-grid">
         <section className="admin-card">

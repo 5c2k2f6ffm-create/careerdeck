@@ -12,6 +12,8 @@ type PersistedInviteCode = {
   status: InviteCodeStatus;
   totalUses: number;
   usedUses: number;
+  maxUsers: number;
+  usedUsers: number;
   assignedName: string | null;
   note: string | null;
   expiresAt: Date | null;
@@ -77,6 +79,8 @@ export async function listInviteCodeRows(db: InviteCodeReadDb) {
       status: record.status,
       totalUses: record.totalUses,
       usedUses: record.usedUses,
+      maxUsers: record.maxUsers,
+      usedUsers: record.usedUsers,
       assignedName: record.assignedName,
       note: record.note,
       expiresAt: toIso(record.expiresAt),
@@ -95,6 +99,8 @@ export async function insertInviteCodeBatch(db: InviteCodeWriteDb, batch: Invite
     status: item.record.status,
     totalUses: item.record.totalUses,
     usedUses: item.record.usedUses,
+    maxUsers: item.record.maxUsers,
+    usedUsers: item.record.usedUsers,
     assignedName: item.record.assignedName,
     note: item.record.note,
     expiresAt: toStoredDate(item.record.expiresAt),

@@ -1,0 +1,7 @@
+interface:
+  display_name: "CareerDeck Resume Optimizer"
+  short_description: "药学生、校招模板与事实锁定润色方案"
+  default_prompt: "Use $career-deck-resume-optimizer to optimize CareerDeck's fact-locked resume polishing workflow and validated student templates."
+
+policy:
+  allow_implicit_invocation: true

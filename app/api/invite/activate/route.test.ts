@@ -15,7 +15,7 @@ describe("POST /api/invite/activate", () => {
     expect(response.status).toBe(400);
     expect(body).toEqual({
       error: "invalid",
-      message: "邀请码无效，请检查后重试",
+      message: "邀请码无效，请检查后重试。",
     });
   });
 

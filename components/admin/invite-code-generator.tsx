@@ -6,6 +6,7 @@ type GeneratedInviteCode = {
   plainCode: string;
   codePreview: string;
   totalUses: number;
+  maxUsers: number;
   status: string;
 };
 
@@ -39,6 +40,7 @@ export function InviteCodeGenerator() {
       body: JSON.stringify({
         count: Number(formData.get("count") ?? 1),
         totalUses: Number(formData.get("totalUses") ?? 3),
+        maxUsers: Number(formData.get("maxUsers") ?? 50),
         assignedName: String(formData.get("assignedName") ?? "").trim() || undefined,
         note: String(formData.get("note") ?? "").trim() || undefined,
       }),
@@ -74,6 +76,10 @@ export function InviteCodeGenerator() {
           <input name="totalUses" type="number" min="1" max="20" defaultValue="3" />
         </label>
         <label>
+          可使用学生数
+          <input name="maxUsers" type="number" min="1" max="500" defaultValue="50" />
+        </label>
+        <label>
           同学姓名
           <input name="assignedName" type="text" maxLength={120} />
         </label>
@@ -96,7 +102,7 @@ export function InviteCodeGenerator() {
             {generated.map((item) => (
               <li key={item.plainCode}>
                 <code>{item.plainCode}</code>
-                <span>{item.totalUses} 次 AI 机会</span>
+                <span>{item.maxUsers} 名学生，每人 {item.totalUses} 次 AI 机会</span>
               </li>
             ))}
           </ul>
