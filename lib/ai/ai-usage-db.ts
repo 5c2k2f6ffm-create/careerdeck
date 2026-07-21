@@ -179,6 +179,11 @@ export function createAiUsageRepository(db: AiUsageDb, anonymousId: string) {
       totalTokens: number;
     }) {
       return runInTransaction(async (tx) => {
+        const student = await findStudent(tx, anonymousId);
+        if (!student) {
+          return null;
+        }
+
         const updatedAssignmentRows = (await tx
           .update(inviteCodeStudents)
           .set({
@@ -187,7 +192,7 @@ export function createAiUsageRepository(db: AiUsageDb, anonymousId: string) {
           .where(
             and(
               eq(inviteCodeStudents.inviteCodeId, input.inviteCodeId),
-              eq(inviteCodeStudents.studentId, input.userId),
+              eq(inviteCodeStudents.studentId, student.id),
             ),
           )
           .returning()) as InviteAssignment[];

@@ -7,7 +7,7 @@ import { featuredResumeTemplates } from "@/data/resume-templates";
 const freePrinciples = [
   "所有简历模板永久免费",
   "简历编辑、本地保存与导出永久免费",
-  "AI 优化和 JD 匹配现已直接开放",
+  "AI 优化和 JD 匹配通过邀请码开放",
 ];
 
 const privacyPrinciples = [

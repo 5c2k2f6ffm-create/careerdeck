@@ -43,9 +43,7 @@ describe("HomePage", () => {
 
     expect(screen.getByText("所有简历模板永久免费")).toBeInTheDocument();
     expect(screen.getByText("简历编辑、本地保存与导出永久免费")).toBeInTheDocument();
-    expect(
-      screen.getByText("AI 通过邀请码开放，次数用完只提示联系管理员"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("AI 优化和 JD 匹配通过邀请码开放")).toBeInTheDocument();
     expect(
       screen.getByText("默认不保存所有用户生成的简历资料"),
     ).toBeInTheDocument();
