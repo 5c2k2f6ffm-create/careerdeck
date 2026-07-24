@@ -5,7 +5,11 @@ import { useState } from "react";
 
 type ActivationState = "idle" | "submitting" | "success" | "error";
 
-export function InviteActivationForm() {
+type InviteActivationFormProps = {
+  inviteGateRequired?: boolean;
+};
+
+export function InviteActivationForm({ inviteGateRequired = true }: InviteActivationFormProps) {
   const [state, setState] = useState<ActivationState>("idle");
   const [message, setMessage] = useState("");
 
@@ -30,6 +34,22 @@ export function InviteActivationForm() {
 
     setState("success");
     setMessage("邀请码验证成功，AI 功能已为你开放。");
+  }
+
+  if (!inviteGateRequired) {
+    return (
+      <section className="invite-card" aria-labelledby="invite-form-title">
+        <p className="eyebrow">AI 使用权限</p>
+        <h2 id="invite-form-title">当前无需输入邀请码</h2>
+        <p className="invite-note">
+          管理员已关闭邀请码校验。你可以直接进入简历编辑器，使用 AI 经历润色和 JD 匹配功能。
+        </p>
+        <Link className="button button-primary" href="/editor/new">
+          直接使用 AI
+        </Link>
+        <Link className="text-link" href="/templates">先查看模板</Link>
+      </section>
+    );
   }
 
   return (

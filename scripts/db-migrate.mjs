@@ -45,6 +45,16 @@ const migrations = [
     file: "drizzle/0003_stage_5b_feedback_hardening.sql",
     requiredTables: ["feedback_ticket_counters"],
   },
+  {
+    id: "0004_invite_code_multi_user",
+    file: "drizzle/0004_invite_code_multi_user.sql",
+    requiredTables: ["invite_code_students"],
+  },
+  {
+    id: "0005_system_settings",
+    file: "drizzle/0005_system_settings.sql",
+    requiredTables: ["system_settings"],
+  },
 ];
 
 await loadLocalEnv();

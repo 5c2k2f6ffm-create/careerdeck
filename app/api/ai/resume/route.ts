@@ -8,6 +8,7 @@ import { runAiRequestWithQuota } from "@/lib/ai/ai-quota";
 import { createAiUsageRepository, type AiUsageDb } from "@/lib/ai/ai-usage-db";
 import { getDb } from "@/lib/db/connection";
 import { createHttpOnlyCookie, readCookie } from "@/lib/http/cookies";
+import { getSystemSettings } from "@/lib/settings/system-settings";
 import {
   createAnonymousStudentId,
   studentCookieName,
@@ -30,6 +31,10 @@ function resolveStudentId(request: Request) {
   return existingId && validateAnonymousStudentId(existingId)
     ? { anonymousId: existingId, shouldSetCookie: false }
     : { anonymousId: createAnonymousStudentId(), shouldSetCookie: true };
+}
+
+function isValidAiResult(result: { text: string; inputTokens: number; outputTokens: number }) {
+  return Boolean(result.text.trim()) && result.inputTokens >= 0 && result.outputTokens >= 0;
 }
 
 export async function POST(request: Request) {
@@ -56,7 +61,8 @@ export async function POST(request: Request) {
   }
 
   const db = getDb();
-  if (!db) {
+  const inviteGate = await getSystemSettings(db);
+  if (inviteGate.inviteGateRequired && !db) {
     return NextResponse.json(
       { error: "database_required", message: "AI 功能需要先配置数据库并通过邀请码激活。" },
       { status: 503 },
@@ -65,6 +71,49 @@ export async function POST(request: Request) {
 
   const student = resolveStudentId(request);
   const model = parsed.data.model?.trim() || settings.model;
+
+  if (!inviteGate.inviteGateRequired) {
+    try {
+      const aiResult = await callCareerDeckAi({
+        feature: parsed.data.feature,
+        input: parsed.data.input,
+        model,
+        maxOutputTokens: settings.maxOutputTokens,
+        timeoutMs: settings.timeoutMs,
+        baseUrl: settings.baseUrl,
+        apiKey: getAiApiKey(),
+      });
+
+      if (!isValidAiResult(aiResult)) {
+        return NextResponse.json(
+          { error: "invalid_ai_response", message: "AI 返回结果格式异常，请稍后重试。" },
+          { status: 502 },
+        );
+      }
+
+      const response = NextResponse.json({
+        result: aiResult.text,
+        model,
+        remainingUses: null,
+        inviteGateRequired: false,
+      });
+
+      if (student.shouldSetCookie) {
+        response.headers.set(
+          "Set-Cookie",
+          createHttpOnlyCookie(studentCookieName, student.anonymousId, studentCookieMaxAge),
+        );
+      }
+
+      return response;
+    } catch {
+      return NextResponse.json(
+        { error: "ai_request_failed", message: "AI 服务暂时不可用，请稍后重试。" },
+        { status: 502 },
+      );
+    }
+  }
+
   const quotaResult = await runAiRequestWithQuota({
     repo: createAiUsageRepository(db as AiUsageDb, student.anonymousId),
     request: {

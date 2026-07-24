@@ -22,3 +22,5 @@ out
 *.log
 *.pid
 *.job
+.codex-temp
+tmp

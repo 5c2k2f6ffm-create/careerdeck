@@ -10,10 +10,12 @@ import {
   inviteCodeEvents,
   inviteCodes,
   students,
+  systemSettings,
 } from "@/lib/db/schema";
 
 describe("stage 2 database schema", () => {
   const migrationSql = readFileSync("drizzle/0001_stage_2_core.sql", "utf8");
+  const systemSettingsMigrationSql = readFileSync("drizzle/0005_system_settings.sql", "utf8");
 
   it("keeps invite codes hashed and tracks server-owned usage counts", () => {
     expect(inviteCodes.codeHash.name).toBe("code_hash");
@@ -40,6 +42,13 @@ describe("stage 2 database schema", () => {
     expect(adminUsers.email.name).toBe("email");
     expect(adminUsers.passwordHash.name).toBe("password_hash");
     expect(adminUsers.role.name).toBe("role");
+  });
+
+  it("stores a server-side invite gate switch with a safe default", () => {
+    expect(systemSettings.inviteGateRequired.name).toBe("invite_gate_required");
+    expect(systemSettingsMigrationSql).toContain("CREATE TABLE IF NOT EXISTS system_settings");
+    expect(systemSettingsMigrationSql).toContain("invite_gate_required integer NOT NULL DEFAULT 1");
+    expect(systemSettingsMigrationSql).toContain("VALUES ('global', 1)");
   });
 
   it("adds private feedback tickets, replies, and lookup credentials", () => {

@@ -68,6 +68,14 @@ export const adminUsers = pgTable("admin_users", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const systemSettings = pgTable("system_settings", {
+  id: varchar("id", { length: 80 }).primaryKey(),
+  inviteGateRequired: integer("invite_gate_required").notNull().default(1),
+  updatedBy: uuid("updated_by").references(() => adminUsers.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const inviteCodes = pgTable("invite_codes", {
   id: uuid("id").defaultRandom().primaryKey(),
   codeHash: varchar("code_hash", { length: 80 }).notNull().unique(),
@@ -180,6 +188,7 @@ export const feedbackTicketCounters = pgTable("feedback_ticket_counters", {
 
 export type Student = typeof students.$inferSelect;
 export type AdminUser = typeof adminUsers.$inferSelect;
+export type SystemSettings = typeof systemSettings.$inferSelect;
 export type InviteCode = typeof inviteCodes.$inferSelect;
 export type InviteCodeStudent = typeof inviteCodeStudents.$inferSelect;
 export type AiUsageRecord = typeof aiUsageRecords.$inferSelect;

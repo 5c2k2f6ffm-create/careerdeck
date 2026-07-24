@@ -6,13 +6,14 @@ await loadLocalEnv();
 
 const requiredEnv = [
   "DATABASE_URL",
-  "CAREERDECK_OWNER_EMAIL",
-  "CAREERDECK_OWNER_PASSWORD_HASH",
   "CAREERDECK_SESSION_SECRET",
-  "CAREERDECK_FEEDBACK_LOOKUP_SECRET",
 ];
 
 const optionalEnv = [
+  "CAREERDECK_ADMIN_DEVICE_CODE",
+  "CAREERDECK_OWNER_EMAIL",
+  "CAREERDECK_OWNER_PASSWORD_HASH",
+  "CAREERDECK_FEEDBACK_LOOKUP_SECRET",
   "CAREERDECK_INVITE_HASH_SECRET",
   "CAREERDECK_AI_PROVIDER",
   "CAREERDECK_AI_BASE_URL",
@@ -28,6 +29,7 @@ const requiredTables = [
   "students",
   "admin_users",
   "invite_codes",
+  "invite_code_students",
   "invite_code_events",
   "ai_usage_records",
   "feedback_tickets",
@@ -35,6 +37,7 @@ const requiredTables = [
   "feedback_attachments",
   "feedback_ticket_counters",
   "careerdeck_migrations",
+  "system_settings",
 ];
 
 const envStatus = {
@@ -43,6 +46,10 @@ const envStatus = {
 };
 
 const missingRequired = requiredEnv.filter((key) => !process.env[key]);
+const adminLoginConfigured = Boolean(
+  process.env.CAREERDECK_ADMIN_DEVICE_CODE
+  || (process.env.CAREERDECK_OWNER_EMAIL && process.env.CAREERDECK_OWNER_PASSWORD_HASH),
+);
 
 console.log("environment");
 for (const key of requiredEnv) {
@@ -51,6 +58,7 @@ for (const key of requiredEnv) {
 for (const key of optionalEnv) {
   console.log(`  ${envStatus.optional[key] ? "set" : "not_set"} ${key}`);
 }
+console.log(`  ${adminLoginConfigured ? "ok" : "missing"} administrator login method`);
 
 if (!process.env.DATABASE_URL) {
   console.error("database check skipped because DATABASE_URL is missing");
@@ -79,7 +87,41 @@ try {
     console.log(`  ${existingTables.has(tableName) ? "ok" : "missing"} table ${tableName}`);
   }
 
-  if (missingRequired.length > 0 || missingTables.length > 0) {
+  const inviteColumnRows = await sql`
+    select column_name
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'invite_codes'
+      and column_name in ('max_users', 'used_users')
+  `;
+  const inviteColumns = new Set(inviteColumnRows.map((row) => row.column_name));
+  const missingInviteColumns = ["max_users", "used_users"].filter((column) => !inviteColumns.has(column));
+
+  for (const columnName of ["max_users", "used_users"]) {
+    console.log(`  ${inviteColumns.has(columnName) ? "ok" : "missing"} column invite_codes.${columnName}`);
+  }
+
+  const settingsColumnRows = await sql`
+    select column_name
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'system_settings'
+      and column_name in ('invite_gate_required')
+  `;
+  const settingsColumns = new Set(settingsColumnRows.map((row) => row.column_name));
+  const missingSettingsColumns = ["invite_gate_required"].filter((column) => !settingsColumns.has(column));
+
+  for (const columnName of ["invite_gate_required"]) {
+    console.log(`  ${settingsColumns.has(columnName) ? "ok" : "missing"} column system_settings.${columnName}`);
+  }
+
+  if (
+    missingRequired.length > 0
+    || !adminLoginConfigured
+    || missingTables.length > 0
+    || missingInviteColumns.length > 0
+    || missingSettingsColumns.length > 0
+  ) {
     process.exitCode = 1;
   }
 } finally {
