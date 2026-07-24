@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { InviteGateSettingsForm } from "@/components/admin/invite-gate-settings-form";
 import { getAiSettings } from "@/lib/ai/ai-provider";
+import { canModifySystemAiSettings } from "@/lib/admin/admin-auth";
 import { requireAdminPage } from "@/lib/admin/require-admin-page";
 import { getDb } from "@/lib/db/connection";
 import { getSystemSettings } from "@/lib/settings/system-settings";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminSettingsPage() {
-  await requireAdminPage();
+  const admin = await requireAdminPage();
 
   const aiSettings = getAiSettings();
   const systemSettings = await getSystemSettings(getDb());
@@ -22,6 +23,7 @@ export default async function AdminSettingsPage() {
       <InviteGateSettingsForm
         initialInviteGateRequired={systemSettings.inviteGateRequired}
         databaseConfigured={systemSettings.databaseConfigured}
+        canModifyInviteGate={canModifySystemAiSettings(admin.role)}
       />
 
       <div className="admin-settings-list">

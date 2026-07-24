@@ -98,6 +98,12 @@ export async function validateAdminSessionToken(
 }
 
 export function getAdminDeviceFingerprint(headers: Headers) {
-  const raw = [headers.get("user-agent") ?? "", headers.get("accept-language") ?? ""].join("|");
-  return createHash("sha256").update(raw).digest("hex");
+  const userAgent = headers.get("user-agent");
+  const acceptLanguage = headers.get("accept-language");
+
+  if (!userAgent || !acceptLanguage) {
+    return undefined;
+  }
+
+  return createHash("sha256").update([userAgent, acceptLanguage].join("|")).digest("hex");
 }

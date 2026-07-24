@@ -37,6 +37,7 @@ describe("/api/admin/settings/invite-gate", () => {
     }));
 
     expect(response.status).toBe(403);
+    expect((await response.json()).message).toContain("owner");
     vi.unstubAllEnvs();
   });
 
@@ -53,6 +54,36 @@ describe("/api/admin/settings/invite-gate", () => {
     expect(response.status).toBe(503);
     expect((await response.json()).error).toBe("database_required");
     vi.unstubAllEnvs();
+  });
+
+  it("reports a missing system settings migration when saving fails", async () => {
+    vi.resetModules();
+    const fakeDb = {};
+    const updateInviteGateSetting = vi.fn(async () => {
+      throw Object.assign(new Error('relation "system_settings" does not exist'), { code: "42P01" });
+    });
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.doMock("@/lib/db/connection", () => ({ getDb: () => fakeDb }));
+    vi.doMock("@/lib/settings/system-settings", () => ({
+      getSystemSettings: vi.fn(),
+      updateInviteGateSetting,
+    }));
+
+    const { PATCH } = await import("@/app/api/admin/settings/invite-gate/route");
+    const response = await PATCH(new Request("http://localhost/api/admin/settings/invite-gate", {
+      method: "PATCH",
+      headers: new Headers({ cookie: await adminCookie("owner") }),
+      body: JSON.stringify({ inviteGateRequired: false }),
+    }));
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(body.error).toBe("system_settings_migration_required");
+    expect(body.message).toContain("0005_system_settings");
+    vi.unstubAllEnvs();
+    vi.doUnmock("@/lib/db/connection");
+    vi.doUnmock("@/lib/settings/system-settings");
+    consoleError.mockRestore();
   });
 
   it("updates the server-side invite gate setting", async () => {
