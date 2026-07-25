@@ -2056,6 +2056,215 @@ input {
   line-height: 1.65;
 }
 
+.studio-jd-report {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #d7dde7;
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.96) 100%),
+    #ffffff;
+}
+
+.studio-jd-report-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.studio-jd-report-heading > div {
+  display: grid;
+  gap: 4px;
+}
+
+.studio-jd-report-heading strong {
+  font-size: 15px;
+}
+
+.studio-jd-report-heading span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.studio-jd-report-count {
+  flex: 0 0 auto;
+  min-height: 26px;
+  padding: 5px 9px;
+  border: 1px solid #dbe3ed;
+  border-radius: 999px;
+  background: #ffffff;
+  font-weight: 750;
+}
+
+.studio-jd-report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.studio-jd-score-card {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, auto);
+  gap: 14px 18px;
+  align-items: center;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid #111827;
+  border-radius: 11px;
+  background: #ffffff;
+}
+
+.studio-jd-score-card h3,
+.studio-jd-score-card p,
+.studio-jd-report-section h3,
+.studio-jd-report-section ul {
+  margin: 0;
+}
+
+.studio-jd-section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.studio-jd-section-index {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  min-height: 24px;
+  border: 1px solid #dbe3ed;
+  border-radius: 999px;
+  color: #334155;
+  background: #f8fafc;
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.studio-jd-score-card h3,
+.studio-jd-report-section h3 {
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.studio-jd-score-card p {
+  margin-top: 6px;
+  color: #475569;
+  line-height: 1.6;
+}
+
+.studio-jd-score-visual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px 6px;
+  min-width: 94px;
+  color: #111827;
+}
+
+.studio-jd-score-visual strong {
+  flex: 0 0 auto;
+  font-size: 34px;
+  line-height: 1;
+}
+
+.studio-jd-score-visual span {
+  width: 100%;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.studio-jd-score-visual small {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.studio-jd-score-meter {
+  grid-column: 1 / -1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+
+.studio-jd-score-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #111827;
+}
+
+.studio-jd-report-section {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  min-height: 164px;
+  padding: 15px;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #dbe3ed;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.studio-jd-report-section-highlight {
+  border-left-color: #087443;
+}
+
+.studio-jd-report-section-gap {
+  border-left-color: #b54708;
+}
+
+.studio-jd-report-section-keyword {
+  border-left-color: #1f5eff;
+}
+
+.studio-jd-report-section-direction {
+  border-left-color: #475569;
+}
+
+.studio-jd-report-section ul {
+  display: grid;
+  gap: 8px;
+  padding-left: 22px;
+}
+
+.studio-jd-report-section li {
+  color: #475569;
+  line-height: 1.6;
+  padding-left: 2px;
+}
+
+.studio-jd-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.studio-jd-keywords span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 9px;
+  border: 1px solid #cfdcff;
+  border-radius: 999px;
+  color: #1e3a8a;
+  background: #f6f8ff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .studio-field input,
 .studio-field select {
   min-height: 36px;
@@ -3316,6 +3525,8 @@ input {
   .admin-stat-grid,
   .admin-filter-form,
   .admin-generator-form,
+  .studio-jd-report-grid,
+  .studio-jd-score-card,
   .studio-form-grid,
   .feedback-form-grid,
   .feedback-result dl,
@@ -3323,5 +3534,18 @@ input {
   .admin-feedback-ticket dl,
   .feedback-lookup-form {
     grid-template-columns: 1fr;
+  }
+
+  .studio-jd-report-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .studio-jd-score-visual {
+    justify-content: flex-start;
+  }
+
+  .studio-jd-score-visual span {
+    text-align: left;
   }
 }

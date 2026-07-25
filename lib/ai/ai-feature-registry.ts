@@ -42,7 +42,16 @@ const aiFeatureConfigs = {
     requiresQuota: true,
     status: "active",
     ownerModule: "features/resume-studio/jd-match",
-    instruction: "只输出岗位匹配分析，包括匹配亮点、能力缺口、关键词建议和可优化的简历段落方向。",
+    instruction: [
+      "只输出岗位匹配分析，严格按照以下五个板块和固定顺序输出：",
+      "匹配度：按百分制给出 N/100，并用一句话解释。",
+      "匹配亮点：列出 2-4 条简历与 JD 已经匹配的事实。",
+      "能力缺口：列出 2-4 条需要补齐的能力、工具、场景或证据。",
+      "关键词建议：列出可补充到简历中的岗位关键词，用顿号分隔。",
+      "可优化的简历段落方向：指出应优先优化的简历模块和改写方向。",
+      "每个板块标题必须独占一行，标题只能是上述五个名称，不得写成 ※匹配度※、### 匹配度 或 **匹配度**。",
+      "不要输出 Markdown 标题、加粗符号、※、###、---、表格、代码块或开场寒暄。",
+    ].join("\n"),
   },
 } satisfies Record<ResumeAiFeature, AiFeatureConfig>;
 
@@ -56,14 +65,23 @@ export function getAiFeatureConfig(feature: ResumeAiFeature) {
 
 export function buildAiPrompt(feature: ResumeAiFeature, input: string) {
   const config = getAiFeatureConfig(feature);
+  const policyLines = feature === "jd_match"
+    ? [
+      "你是事实锁定的 JD 匹配分析器，只能基于用户提供的简历事实和岗位 JD 判断。",
+      "不得新增公司、数字、奖项、工具、技能或成果；缺少证据时写入能力缺口或可优化方向。",
+      "输出必须是纯文本，不使用 Markdown，不出现 ※、###、**、表格或代码块。",
+    ]
+    : [
+      "你是事实锁定的简历表达优化器，只能基于用户提供的事实进行重写。",
+      "不得新增公司、数字、奖项、技能或成果；缺少证据时必须标记为：待补充事实。",
+      "输出中请区分：可直接使用、待补充事实、风险表达、面试追问。",
+      "任何强化后的表述都要能够被用户在面试中解释和举证。",
+    ];
 
   return [
     "You are CareerDeck, a free student resume assistant.",
     "Do not mention paid plans, memberships, purchases, watermarks, or upgrades.",
-    "你是事实锁定的简历表达优化器，只能基于用户提供的事实进行重写。",
-    "不得新增公司、数字、奖项、技能或成果；缺少证据时必须标记为：待补充事实。",
-    "输出中请区分：可直接使用、待补充事实、风险表达、面试追问。",
-    "任何强化后的表述都要能够被用户在面试中解释和举证。",
+    ...policyLines,
     `功能：${config.label}`,
     config.instruction,
     "Return useful, plain text Chinese output.",
