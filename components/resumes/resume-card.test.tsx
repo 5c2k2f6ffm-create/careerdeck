@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { ResumeCard } from "@/components/resumes/resume-card";
 
@@ -34,5 +34,13 @@ describe("ResumeCard", () => {
     expect(
       screen.getByRole("link", { name: "编辑产品项目简历" }),
     ).toHaveAttribute("href", "/editor/product-portfolio");
+  });
+
+  it("shows an optional delete action for saved local resumes", () => {
+    const onDelete = vi.fn();
+    render(<ResumeCard onDelete={onDelete} resume={resumes[0]} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "删除校招实习简历" }));
+    expect(onDelete).toHaveBeenCalledOnce();
   });
 });

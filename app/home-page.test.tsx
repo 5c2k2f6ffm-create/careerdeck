@@ -41,11 +41,11 @@ describe("HomePage", () => {
       ).toBeInTheDocument();
     }
 
-    expect(screen.getByText("所有简历模板永久免费")).toBeInTheDocument();
-    expect(screen.getByText("简历编辑、本地保存与导出永久免费")).toBeInTheDocument();
-    expect(screen.getByText("AI 优化和 JD 匹配通过邀请码开放")).toBeInTheDocument();
-    expect(
-      screen.getByText("默认不保存所有用户生成的简历资料"),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "先完成简历，需要时再使用 AI。" })).toBeInTheDocument();
+    expect(screen.getByText("模板、结构化编辑与实时预览")).toBeInTheDocument();
+    expect(screen.getByText("自动保存，随时继续编辑")).toBeInTheDocument();
+    expect(screen.getByText("导出 PDF 或 Word 文件")).toBeInTheDocument();
+    expect(screen.getByText("简历草稿默认保存在当前浏览器。")).toBeInTheDocument();
+    expect(screen.queryByText(/云端保存/)).not.toBeInTheDocument();
   });
 });

@@ -18,8 +18,6 @@ const generateSchema = z.object({
   count: z.number().int().min(1).max(50).default(1),
   totalUses: z.number().int().min(1).max(20).default(3),
   maxUsers: z.number().int().min(1).max(500).default(50),
-  assignedName: z.string().max(120).optional(),
-  note: z.string().max(500).optional(),
   expiresAt: z.string().datetime().nullable().optional(),
 });
 
@@ -83,15 +81,25 @@ export async function POST(request: Request) {
     count: parsed.data.count,
     totalUses: parsed.data.totalUses,
     maxUsers: parsed.data.maxUsers,
-    assignedName: parsed.data.assignedName ?? null,
-    note: parsed.data.note ?? null,
+    assignedName: null,
+    note: null,
     expiresAt: parsed.data.expiresAt ?? null,
     createdBy: session.adminUserId,
     hashSecret: process.env.CAREERDECK_INVITE_HASH_SECRET ?? "stage-2-preview-secret",
   });
 
   if (db) {
-    await insertInviteCodeBatch(db, generatedBatch);
+    try {
+      await insertInviteCodeBatch(db, generatedBatch);
+    } catch {
+      return NextResponse.json(
+        {
+          error: "database_write_failed",
+          message: "邀请码写入数据库失败，请检查数据库连接或表结构。",
+        },
+        { status: 503 },
+      );
+    }
   }
 
   const generated = generatedBatch.map((item) => ({

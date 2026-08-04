@@ -2,10 +2,18 @@
 
 import { useMemo, useState } from "react";
 
+import {
+  extractDocumentText,
+  isSupportedExtractFile,
+} from "@/features/resume-studio/document-extract-client";
+import { summarizeJobRequirementForAi } from "@/features/resume-studio/job-requirement";
+import type { ResumeJobRequirement } from "@/features/resume-studio/types";
+
 import { isJdMatchReadyToSubmit } from "./jd-match-adapter";
 import { parseJdMatchReport, type JdMatchReport } from "./jd-match-report";
 
 type JdMatchDialogProps = {
+  jobRequirement: ResumeJobRequirement;
   resumeInput: string;
   resumeId?: string;
   onClose: () => void;
@@ -27,7 +35,7 @@ function getScoreLabel(score: number | null) {
 }
 
 function ReportSection({ index, title, items, tone }: ReportSectionProps) {
-  const displayItems = items.length ? items : ["本次报告暂未给出明确内容，可重新生成或补充更多岗位 JD。"];
+  const displayItems = items.length ? items : ["本次报告暂未给出明确内容，可重新生成或补充更多简历事实。"];
 
   return (
     <section className={`studio-jd-report-section studio-jd-report-section-${tone}`}>
@@ -101,7 +109,7 @@ function JdMatchReportPanel({ report }: { report: JdMatchReport }) {
       <div className="studio-jd-report-heading">
         <div>
           <strong>匹配报告</strong>
-          <span>按当前简历事实与岗位 JD 生成</span>
+          <span>按已保存 JD 和当前简历事实生成</span>
         </div>
         <span className="studio-jd-report-count">5 个板块</span>
       </div>
@@ -116,16 +124,42 @@ function JdMatchReportPanel({ report }: { report: JdMatchReport }) {
   );
 }
 
-export function JdMatchDialog({ resumeInput, resumeId, onClose }: JdMatchDialogProps) {
-  const [jobDescription, setJobDescription] = useState("");
+export function JdMatchDialog({ jobRequirement, resumeInput, resumeId, onClose }: JdMatchDialogProps) {
+  const [resumeOverrideText, setResumeOverrideText] = useState("");
+  const [resumeFileName, setResumeFileName] = useState("");
   const [result, setResult] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [extracting, setExtracting] = useState(false);
   const report = useMemo(() => (result ? parseJdMatchReport(result) : null), [result]);
+  const activeResumeInput = resumeOverrideText.trim() || resumeInput;
+  const ready = isJdMatchReadyToSubmit(jobRequirement.text);
+
+  async function handleResumeFile(file?: File) {
+    if (!file) return;
+    if (!isSupportedExtractFile(file) || file.size > 8 * 1024 * 1024) {
+      setMessage("请上传 8MB 以内的简历 PDF 或截图。");
+      return;
+    }
+
+    setExtracting(true);
+    setMessage("");
+
+    try {
+      const extractedText = await extractDocumentText({ file, kind: "resume", resumeId });
+      setResumeOverrideText(extractedText);
+      setResumeFileName(file.name);
+      setMessage("已识别上传简历，点击开始匹配即可分析。");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "简历识别失败，请改用当前编辑器简历。");
+    } finally {
+      setExtracting(false);
+    }
+  }
 
   async function match() {
-    if (!isJdMatchReadyToSubmit(jobDescription)) {
-      setMessage("请填写岗位 JD，且长度不超过 6000 字。");
+    if (!ready) {
+      setMessage("请先在顶部“JD 要求”中保存岗位要求。");
       return;
     }
 
@@ -135,7 +169,12 @@ export function JdMatchDialog({ resumeInput, resumeId, onClose }: JdMatchDialogP
     try {
       const payload = {
         feature: "jd_match",
-        input: `简历事实：\n${resumeInput}\n\n岗位 JD：\n${jobDescription.trim()}`,
+        input: [
+          "简历事实：",
+          activeResumeInput,
+          "",
+          summarizeJobRequirementForAi(jobRequirement),
+        ].join("\n"),
         ...(resumeId ? { resumeId } : {}),
       };
       const response = await fetch("/api/ai/resume", {
@@ -168,28 +207,36 @@ export function JdMatchDialog({ resumeInput, resumeId, onClose }: JdMatchDialogP
           </div>
           <button aria-label="关闭 JD 匹配" onClick={onClose} type="button">×</button>
         </div>
-        <label className="studio-field">
-          <span className="studio-field-label">
-            <span>岗位 JD</span>
-            <small>{jobDescription.length}/6000</small>
-          </span>
-          <textarea
-            aria-label="岗位 JD"
-            onChange={(event) => setJobDescription(event.target.value)}
-            placeholder="粘贴岗位描述、职责和任职要求"
-            rows={7}
-            value={jobDescription}
-          />
-        </label>
+        <div className="studio-jd-context">
+          <strong>{ready ? "已读取保存的 JD 要求" : "尚未保存 JD 要求"}</strong>
+          <p>{ready ? jobRequirement.text : "请先点击顶部“JD 要求”，粘贴岗位文本或上传岗位截图。"}</p>
+        </div>
+        <div className="studio-job-upload">
+          <label className="button button-secondary">
+            上传自己的简历 PDF / 截图
+            <input
+              accept="image/*,application/pdf"
+              className="sr-only"
+              disabled={extracting}
+              onChange={(event) => {
+                void handleResumeFile(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+              type="file"
+            />
+          </label>
+          <span>{resumeFileName || "不上传时默认分析当前编辑器里的简历"}</span>
+        </div>
+        {resumeOverrideText ? (
+          <div className="studio-jd-context studio-jd-resume-context">
+            <strong>已上传简历摘要</strong>
+            <p>{resumeOverrideText}</p>
+          </div>
+        ) : null}
         {report ? <JdMatchReportPanel report={report} /> : null}
         {message ? <p className="studio-dialog-error" role="alert">{message}</p> : null}
         <div className="studio-dialog-actions">
-          <button
-            className="button button-primary"
-            disabled={loading || !isJdMatchReadyToSubmit(jobDescription)}
-            onClick={() => void match()}
-            type="button"
-          >
+          <button className="button button-primary" disabled={loading || extracting || !ready} onClick={() => void match()} type="button">
             {loading ? "分析中…" : "开始匹配"}
           </button>
           <button className="button button-secondary" onClick={onClose} type="button">关闭</button>

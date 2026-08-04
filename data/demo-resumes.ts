@@ -8,9 +8,9 @@ const resumes: DemoResume[] = [
     id: "campus-internship",
     title: "校招实习简历",
     templateId: "professional",
-    updatedLabel: "演示内容 · 专业标准模板",
+    updatedLabel: "公开参考 · AI 医疗大模型产品方向",
     theme: "light",
-    summary: "教育经历、实习经历与项目经历的单页结构。",
+    summary: "以吴同学本地保存版本整理，可直接点开查看。",
   },
   {
     id: "product-portfolio",

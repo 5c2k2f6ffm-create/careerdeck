@@ -21,6 +21,7 @@ describe("PATCH /api/admin/feedback/[ticketId]", () => {
     vi.stubEnv("CAREERDECK_SESSION_SECRET", "session-secret");
     const inserts: unknown[] = [];
     vi.doMock("@/lib/admin/admin-session", () => ({
+      getAdminDeviceFingerprint: vi.fn(() => "test-device"),
       validateAdminSessionToken: vi.fn(async () => ({ adminUserId: "owner", role: "owner" })),
     }));
     vi.doMock("@/lib/db/connection", () => ({

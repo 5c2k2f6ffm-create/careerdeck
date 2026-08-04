@@ -11,9 +11,10 @@ type GeneratedInviteCode = {
 };
 
 type GenerateResponse = {
-  persisted: boolean;
-  message: string;
-  generated: GeneratedInviteCode[];
+  persisted?: boolean;
+  message?: string;
+  generated?: GeneratedInviteCode[];
+  error?: string;
 };
 
 type SubmitState = "idle" | "submitting" | "success" | "error";
@@ -32,31 +33,41 @@ export function InviteCodeGenerator() {
     setPersisted(false);
 
     const formData = new FormData(event.currentTarget);
-    const response = await fetch("/api/admin/invite-codes", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        count: Number(formData.get("count") ?? 1),
-        totalUses: Number(formData.get("totalUses") ?? 3),
-        maxUsers: Number(formData.get("maxUsers") ?? 50),
-        assignedName: String(formData.get("assignedName") ?? "").trim() || undefined,
-        note: String(formData.get("note") ?? "").trim() || undefined,
-      }),
-    });
-    const body = (await response.json().catch(() => null)) as GenerateResponse | null;
+    try {
+      const response = await fetch("/api/admin/invite-codes", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          count: Number(formData.get("count") ?? 1),
+          totalUses: Number(formData.get("totalUses") ?? 3),
+          maxUsers: Number(formData.get("maxUsers") ?? 50),
+        }),
+      });
+      const body = (await response.json().catch(() => null)) as GenerateResponse | null;
 
-    if (!response.ok || !body) {
+      if (!response.ok || !body?.generated) {
+        const fallbackMessage = response.status === 401
+          ? "管理员会话已失效，请重新登录后再生成。"
+          : response.status === 403
+            ? "当前管理员没有生成邀请码的权限。"
+            : response.status === 400
+              ? "生成参数不正确，请检查后重试。"
+              : "服务暂时无法生成邀请码，请稍后重试。";
+        setState("error");
+        setMessage(body?.message ?? fallbackMessage);
+        return;
+      }
+
+      setState("success");
+      setMessage(body.message ?? "邀请码已生成。请及时复制保存。");
+      setGenerated(body.generated);
+      setPersisted(Boolean(body.persisted));
+    } catch {
       setState("error");
-      setMessage("生成失败，请确认管理员会话仍然有效。");
-      return;
+      setMessage("网络连接失败，请检查网络后重试。");
     }
-
-    setState("success");
-    setMessage(body.message);
-    setGenerated(body.generated);
-    setPersisted(body.persisted);
   }
 
   return (
@@ -78,14 +89,6 @@ export function InviteCodeGenerator() {
         <label>
           可使用学生数
           <input name="maxUsers" type="number" min="1" max="500" defaultValue="50" />
-        </label>
-        <label>
-          同学姓名
-          <input name="assignedName" type="text" maxLength={120} />
-        </label>
-        <label>
-          备注
-          <input name="note" type="text" maxLength={500} />
         </label>
         <button className="button button-primary" type="submit" disabled={state === "submitting"}>
           {state === "submitting" ? "生成中" : "生成邀请码"}

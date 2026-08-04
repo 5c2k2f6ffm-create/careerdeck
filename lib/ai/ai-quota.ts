@@ -61,6 +61,8 @@ type RunAiRequestInput = {
   callAi: () => Promise<AiCallResult>;
 };
 
+const exhaustedInviteAiMessage = "该邀请码的AI机会已使用完毕";
+
 function isValidAiResult(result: AiCallResult) {
   return Boolean(result.text.trim()) && result.inputTokens >= 0 && result.outputTokens >= 0;
 }
@@ -86,7 +88,7 @@ export async function runAiRequestWithQuota(input: RunAiRequestInput) {
     return {
       ok: false as const,
       error: "quota_exhausted",
-      message: "本邀请码的 3 次 AI 机会已使用完毕。",
+      message: exhaustedInviteAiMessage,
     };
   }
 
@@ -132,7 +134,7 @@ export async function runAiRequestWithQuota(input: RunAiRequestInput) {
       return {
         ok: false as const,
         error: "quota_exhausted",
-        message: "本邀请码的 3 次 AI 机会已使用完毕。",
+        message: exhaustedInviteAiMessage,
       };
     }
 

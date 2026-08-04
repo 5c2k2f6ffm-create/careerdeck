@@ -54,12 +54,11 @@ export default async function AdminInviteCodesPage() {
               <th>状态</th>
               <th>已用 / 总数</th>
               <th>绑定学生</th>
-              <th>备注</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td colSpan={5}>数据库未配置，暂无持久化邀请码。</td>
+              <td colSpan={4}>数据库未配置，暂无持久化邀请码。</td>
             </tr>
           </tbody>
         </table>

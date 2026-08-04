@@ -6,11 +6,20 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, t
 import { AiPolishDialog } from "@/features/resume-studio/ai-polish-dialog";
 import { AiTestDialog } from "@/features/resume-studio/ai-test-dialog";
 import { JdMatchDialog } from "@/features/resume-studio/jd-match/jd-match-dialog";
+import { JobRequirementDialog } from "@/features/resume-studio/job-requirement-dialog";
+import { normalizeJobRequirement } from "@/features/resume-studio/job-requirement";
 import { ModuleSidebar } from "@/features/resume-studio/module-sidebar";
 import { PhotoCropDialog } from "@/features/resume-studio/photo-crop-dialog";
 import { ResumeRenderer } from "@/features/resume-studio/resume-renderer";
 import { ThemeEditor } from "@/features/resume-studio/theme-editor";
 import { createWordDocument, createWordFileName } from "@/features/resume-studio/word-export";
+import {
+  createLocalResumeId,
+  getLocalResumeTitle,
+  isLocalResumeId,
+  loadLocalResume,
+  saveLocalResume,
+} from "@/features/resume-studio/local-resume-library";
 import {
   appendEntry,
   appendExtraEntry,
@@ -39,7 +48,6 @@ import {
 } from "@/features/resume-studio/resume-studio-state";
 import {
   createResumeStudioSnapshot,
-  parseResumeStudioSnapshot,
   resumeStudioStorageKey,
   serializeResumeStudioSnapshot,
 } from "@/features/resume-studio/resume-studio-storage";
@@ -60,6 +68,7 @@ import type {
 type EntryModuleId = "education" | "experience" | "projects" | "skills";
 type HighlightModuleId = "education" | "experience" | "projects";
 type AiTarget = { input: string; title: string; onApply: (value: string) => void };
+type ResumeStorageMode = "demo" | "new" | "local";
 
 function A4Preview({ state, template }: { state: ResumeStudioState; template: ResumeStudioTemplate }) {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -182,15 +191,22 @@ function ModuleCard({
 }
 
 export function ResumeStudio({
+  initialState,
+  resumeId = "demo",
   resumeTitle,
+  storageMode = "demo",
   template,
   templates,
 }: {
+  initialState?: ResumeStudioState;
+  resumeId?: string;
   resumeTitle: string;
+  storageMode?: ResumeStorageMode;
   template: ResumeStudioTemplate;
   templates: ResumeStudioTemplate[];
 }) {
-  const [state, setState] = useState(() => createInitialResumeStudioState(template.id));
+  const [state, setState] = useState(() => sanitizePersistedState(initialState ?? createInitialResumeStudioState(template.id)));
+  const [displayTitle, setDisplayTitle] = useState(resumeTitle);
   const [saveMessage, setSaveMessage] = useState("本地编辑中");
   const [pendingPhotoSource, setPendingPhotoSource] = useState("");
   const [aiModuleId, setAiModuleId] = useState<ResumeStudioSectionId | null>(null);
@@ -198,10 +214,16 @@ export function ResumeStudio({
   const [themeOpen, setThemeOpen] = useState(false);
   const [aiTestOpen, setAiTestOpen] = useState(false);
   const [jdMatchOpen, setJdMatchOpen] = useState(false);
+  const [jobRequirementOpen, setJobRequirementOpen] = useState(false);
+  const [wordExportConfirmOpen, setWordExportConfirmOpen] = useState(false);
   const historyRef = useRef<ResumeStudioState[]>([state]);
   const historyIndexRef = useRef(0);
   const skipHistoryRef = useRef(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const localResumeIdRef = useRef<string | null>(
+    storageMode === "local" && isLocalResumeId(resumeId) ? resumeId : storageMode === "new" ? createLocalResumeId() : null,
+  );
+  const lastAutoSavedStateRef = useRef(JSON.stringify(state));
 
   useEffect(() => {
     if (historyRef.current[historyIndexRef.current] === state) return;
@@ -234,29 +256,58 @@ export function ResumeStudio({
   );
 
   useEffect(() => {
+    if (storageMode !== "local" || !isLocalResumeId(resumeId)) return;
     const timer = window.setTimeout(() => {
-      const raw = window.localStorage.getItem(resumeStudioStorageKey);
-      if (!raw) return;
-      const parsed = parseResumeStudioSnapshot(raw);
-      if (parsed) {
-        setState(sanitizePersistedState(parsed.state));
-        setSaveMessage("已加载本地保存");
-      } else {
-        setSaveMessage("本地保存无法读取");
+      const record = loadLocalResume(resumeId);
+      if (!record) {
+        setSaveMessage("未找到本地保存，正在使用空白草稿");
+        return;
       }
+      const nextState = sanitizePersistedState(record.snapshot.state);
+      lastAutoSavedStateRef.current = JSON.stringify(nextState);
+      setState(nextState);
+      setDisplayTitle(record.title);
+      setSaveMessage("已加载我的简历");
     }, 0);
     return () => window.clearTimeout(timer);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeId, storageMode]);
+
+  useEffect(() => {
+    const serializedState = JSON.stringify(state);
+    if (serializedState === lastAutoSavedStateRef.current) return;
+    const timer = window.setTimeout(() => {
+      const localId = localResumeIdRef.current ?? createLocalResumeId();
+      localResumeIdRef.current = localId;
+      const record = saveLocalResume(localId, state);
+      lastAutoSavedStateRef.current = serializedState;
+      setDisplayTitle(getLocalResumeTitle(state));
+      setSaveMessage("已自动保存到我的简历");
+      if (storageMode === "new" && window.location.pathname.endsWith("/editor/new")) {
+        window.history.replaceState(null, "", `/editor/${record.id}`);
+      }
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [state, storageMode]);
 
   function handleLocalSave() {
+    const localId = localResumeIdRef.current ?? createLocalResumeId();
+    localResumeIdRef.current = localId;
+    const record = saveLocalResume(localId, state);
     window.localStorage.setItem(
       resumeStudioStorageKey,
       serializeResumeStudioSnapshot(createResumeStudioSnapshot(state)),
     );
-    setSaveMessage("已本地保存");
+    lastAutoSavedStateRef.current = JSON.stringify(state);
+    setDisplayTitle(record.title);
+    setSaveMessage("已保存到我的简历");
   }
 
   function handleExportWord() {
+    setWordExportConfirmOpen(true);
+  }
+
+  function confirmExportWord() {
     const blob = new Blob([`\ufeff${createWordDocument(state)}`], { type: "application/msword;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -266,6 +317,7 @@ export function ResumeStudio({
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+    setWordExportConfirmOpen(false);
     setSaveMessage("Word 已导出");
   }
 
@@ -351,6 +403,7 @@ export function ResumeStudio({
       education: current.education.map((entry) => ({ ...entry, highlights: entry.highlights.map((item) => ({ ...item, value: sanitize(item.value, "education") })) })),
       experience: current.experience.map((entry) => ({ ...entry, description: { ...entry.description, value: sanitize(entry.description.value, "experience") }, highlights: entry.highlights.map((item) => ({ ...item, value: sanitize(item.value, "experience") })) })),
       projects: current.projects.map((entry) => ({ ...entry, description: { ...entry.description, value: sanitize(entry.description.value, "projects") }, highlights: entry.highlights.map((item) => ({ ...item, value: sanitize(item.value, "projects") })) })),
+      jobRequirement: normalizeJobRequirement((current as unknown as { jobRequirement?: unknown }).jobRequirement),
     };
   }
 
@@ -498,14 +551,15 @@ export function ResumeStudio({
   return (
     <div className="studio-workbench">
       <header className="studio-topbar">
-        <div className="studio-titlebar"><Link className="studio-back-link" href="/dashboard" aria-label="返回工作台">←</Link><div><p>Resume Studio</p><h1>{resumeTitle}</h1></div><span className="studio-save-state">{saveMessage}</span></div>
+        <div className="studio-titlebar"><Link className="studio-back-link" href="/dashboard" aria-label="返回工作台">←</Link><div><p>Resume Studio</p><h1>{displayTitle}</h1></div><span className="studio-save-state">{saveMessage}</span></div>
         <div className="studio-toolbar" aria-label="简历制作工具栏">
           <button aria-label="撤销" type="button">↶</button>
           <button aria-label="重做" type="button">↷</button>
+          <button onClick={() => setJobRequirementOpen(true)} type="button">JD 要求</button>
           <button onClick={handleLocalSave} type="button">本地保存</button>
           <button aria-label="PDF 导出" onClick={handleExportPdf} type="button">PDF 导出</button>
           <button aria-label="Word 导出" onClick={handleExportWord} type="button">Word 导出</button>
-          <button onClick={() => setAiTestOpen(true)} type="button">AI 优化</button>
+          <button className="studio-toolbar-ai-button" onClick={() => setAiTestOpen(true)} type="button">AI 优化</button>
           <button onClick={() => setJdMatchOpen(true)} type="button">JD 匹配</button>
           <button aria-expanded={themeOpen} onClick={() => setThemeOpen((open) => !open)} type="button">主题</button>
         </div>
@@ -531,14 +585,47 @@ export function ResumeStudio({
       {aiModuleId ? (
         <AiPolishDialog
           input={getAiInput(aiModuleId)}
+          jobRequirement={state.jobRequirement}
           onApply={(value) => applyAiResult(aiModuleId, value)}
           onClose={() => setAiModuleId(null)}
           resumeId={resumeTitle}
         />
       ) : null}
-      {aiTarget ? <AiPolishDialog input={aiTarget.input} title={aiTarget.title} onApply={(value) => { aiTarget.onApply(cleanAiResult(value, "projects")); setAiTarget(null); setSaveMessage("已采用 AI 优化稿"); }} onClose={() => setAiTarget(null)} resumeId={resumeTitle} /> : null}
+      {aiTarget ? <AiPolishDialog input={aiTarget.input} jobRequirement={state.jobRequirement} title={aiTarget.title} onApply={(value) => { aiTarget.onApply(cleanAiResult(value, "projects")); setAiTarget(null); setSaveMessage("已采用 AI 优化稿"); }} onClose={() => setAiTarget(null)} resumeId={resumeTitle} /> : null}
+      {jobRequirementOpen ? (
+        <JobRequirementDialog
+          jobRequirement={state.jobRequirement}
+          onCancel={() => setJobRequirementOpen(false)}
+          onSave={(jobRequirement) => {
+            setState((current) => ({ ...current, jobRequirement }));
+            setJobRequirementOpen(false);
+            setSaveMessage("保存成功");
+          }}
+          resumeId={resumeTitle}
+        />
+      ) : null}
       {aiTestOpen ? <AiTestDialog onClose={() => setAiTestOpen(false)} resumeId={resumeTitle} /> : null}
-      {jdMatchOpen ? <JdMatchDialog onClose={() => setJdMatchOpen(false)} resumeId={resumeTitle} resumeInput={getResumeFactSummary()} /> : null}
+      {jdMatchOpen ? <JdMatchDialog jobRequirement={state.jobRequirement} onClose={() => setJdMatchOpen(false)} resumeId={resumeTitle} resumeInput={getResumeFactSummary()} /> : null}
+      {wordExportConfirmOpen ? (
+        <div className="studio-dialog-backdrop" role="presentation">
+          <section className="studio-dialog studio-export-dialog" role="dialog" aria-modal="true" aria-labelledby="word-export-title">
+            <div className="studio-dialog-heading">
+              <div>
+                <p>导出提醒</p>
+                <h2 id="word-export-title">确认生成 Word 文件？</h2>
+              </div>
+              <button aria-label="关闭 Word 导出提醒" onClick={() => setWordExportConfirmOpen(false)} type="button">×</button>
+            </div>
+            <p className="studio-export-note">
+              Word 文件会尽量保留当前内容与样式，但不同版本的 Word / WPS 可能与网页预览画面存在排版差异。
+            </p>
+            <div className="studio-dialog-actions">
+              <button onClick={() => setWordExportConfirmOpen(false)} type="button">取消</button>
+              <button className="button button-primary" onClick={confirmExportWord} type="button">确认生成 Word</button>
+            </div>
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }

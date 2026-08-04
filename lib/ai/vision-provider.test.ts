@@ -1,0 +1,105 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  callCareerDeckDocumentOcr,
+  callCareerDeckVisionExtract,
+  getVisionSettings,
+} from "@/lib/ai/vision-provider";
+
+describe("CareerDeck vision provider", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("uses the configured image model for uploaded screenshots", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: "extracted jd text" } }],
+          usage: { prompt_tokens: 3, completion_tokens: 5 },
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await callCareerDeckVisionExtract({
+      kind: "jd",
+      fileName: "jd.png",
+      mimeType: "image/png",
+      base64: "base64-image",
+      apiKey: "server-secret",
+      baseUrl: "https://open.bigmodel.cn/api/paas/v4",
+      model: "glm-4.6v-flash",
+      maxOutputTokens: 800,
+      timeoutMs: 5000,
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: "Bearer server-secret" }),
+      }),
+    );
+    const body = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string) as {
+      model: string;
+      messages: Array<{ content: Array<{ type: string; image_url?: { url: string } }> }>;
+    };
+    expect(body.model).toBe("glm-4.6v-flash");
+    expect(body.messages[0]?.content.at(-1)).toEqual({
+      type: "image_url",
+      image_url: { url: "base64-image" },
+    });
+    expect(result).toEqual({ text: "extracted jd text", inputTokens: 3, outputTokens: 5 });
+  });
+
+  it("uses layout parsing for uploaded PDFs", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          md_results: "# Resume\n\nProject text",
+          usage: { total_tokens: 9 },
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await callCareerDeckDocumentOcr({
+      fileName: "resume.pdf",
+      mimeType: "application/pdf",
+      base64: "base64-pdf",
+      apiKey: "server-secret",
+      baseUrl: "https://open.bigmodel.cn/api/paas/v4",
+      model: "glm-ocr",
+      timeoutMs: 5000,
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://open.bigmodel.cn/api/paas/v4/layout_parsing",
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: "Bearer server-secret" }),
+      }),
+    );
+    const body = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string) as {
+      model: string;
+      file: string;
+    };
+    expect(body).toEqual({ model: "glm-ocr", file: "base64-pdf" });
+    expect(result).toEqual({ text: "# Resume\n\nProject text", inputTokens: 9, outputTokens: 0 });
+  });
+
+  it("keeps the OCR model configurable separately from the image model", () => {
+    expect(
+      getVisionSettings({
+        CAREERDECK_VISION_API_KEY: "server-secret",
+        CAREERDECK_VISION_MODEL: "glm-4.6v-flash",
+        CAREERDECK_OCR_MODEL: "glm-ocr",
+      }),
+    ).toMatchObject({
+      apiKeyConfigured: true,
+      model: "glm-4.6v-flash",
+      ocrModel: "glm-ocr",
+    });
+  });
+});

@@ -43,7 +43,24 @@ describe("InviteCodeGenerator", () => {
       expect.objectContaining({
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ count: 1, totalUses: 3, maxUsers: 50 }),
       }),
     );
+    expect(screen.queryByLabelText("同学姓名")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("备注")).not.toBeInTheDocument();
+  });
+
+  it("explains when the administrator session has expired", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: "unauthorized" }), {
+        status: 401,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    render(<InviteCodeGenerator />);
+    fireEvent.click(screen.getByRole("button", { name: "生成邀请码" }));
+
+    expect(await screen.findByText("管理员会话已失效，请重新登录后再生成。")).toBeInTheDocument();
   });
 });

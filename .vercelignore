@@ -17,6 +17,7 @@ coverage
 node_modules
 legacy
 out
+promo
 *.tsbuildinfo
 .careerDeckPgPassword.txt
 *.log

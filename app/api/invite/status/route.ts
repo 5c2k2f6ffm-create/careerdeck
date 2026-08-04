@@ -6,6 +6,7 @@ import {
   type InviteActivationDb,
   getStudentInviteState,
 } from "@/lib/invite-codes/invite-code-api-store";
+import { getSystemSettings } from "@/lib/settings/system-settings";
 import {
   createAnonymousStudentId,
   studentCookieName,
@@ -24,8 +25,32 @@ function resolveStudentId(request: Request) {
 
 export async function GET(request: Request) {
   const student = resolveStudentId(request);
+  const db = getDb();
+  const inviteGate = await getSystemSettings(db);
+
+  if (!inviteGate.inviteGateRequired) {
+    const response = NextResponse.json({
+      student: {
+        anonymousId: student.anonymousId,
+      },
+      database: getDatabaseStatus(),
+      invite: null,
+      databaseRequired: false,
+      inviteGateRequired: false,
+    });
+
+    if (student.shouldSetCookie) {
+      response.headers.set(
+        "Set-Cookie",
+        createHttpOnlyCookie(studentCookieName, student.anonymousId, studentCookieMaxAge),
+      );
+    }
+
+    return response;
+  }
+
   const state = await getStudentInviteState({
-    db: getDb() as InviteActivationDb | null,
+    db: db as InviteActivationDb | null,
     anonymousId: student.anonymousId,
   });
   const response = NextResponse.json({
@@ -35,6 +60,7 @@ export async function GET(request: Request) {
     database: getDatabaseStatus(),
     invite: state.invite,
     databaseRequired: state.databaseRequired,
+    inviteGateRequired: true,
   });
 
   if (student.shouldSetCookie) {

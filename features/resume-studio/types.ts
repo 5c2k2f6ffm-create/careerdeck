@@ -155,6 +155,24 @@ export type ResumeExtraEntry = {
   detail: ResumeField;
 };
 
+export type ResumeJobRequirementProfile = {
+  title: string;
+  category: string;
+  industry: string;
+  education: string;
+  experience: string;
+  skillTags: string[];
+  semanticText: string;
+};
+
+export type ResumeJobRequirement = {
+  text: string;
+  source: "manual" | "image" | "pdf";
+  fileName: string;
+  updatedAt: string;
+  profile: ResumeJobRequirementProfile;
+};
+
 export type ResumeProfileFields = {
   photoDataUrl: string;
   name: ResumeField;
@@ -187,4 +205,5 @@ export type ResumeStudioState = {
   projects: ResumeStructuredProjectEntry[];
   skills: ResumeSkillEntry[];
   extraSections: Record<ResumeExtraSectionId, ResumeExtraEntry[]>;
+  jobRequirement: ResumeJobRequirement;
 };

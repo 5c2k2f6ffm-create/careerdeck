@@ -1904,7 +1904,7 @@ input {
 }
 
 /* AI assistant is opened from the assistant surface; keep the top toolbar focused on document actions. */
-.studio-toolbar > button:nth-child(6) {
+.studio-toolbar-ai-button {
   display: none;
 }
 
@@ -3548,4 +3548,80 @@ input {
   .studio-jd-score-visual span {
     text-align: left;
   }
+}
+
+
+.studio-job-dialog {
+  width: min(760px, 100%);
+}
+
+.studio-job-upload {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.studio-job-upload span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.studio-job-upload .button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
+  cursor: pointer;
+}
+
+.studio-job-profile,
+.studio-jd-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.studio-jd-context {
+  display: grid;
+  gap: 8px;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.studio-job-profile strong,
+.studio-jd-context strong {
+  color: #0f172a;
+}
+
+.studio-job-profile span,
+.studio-job-profile em {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 8px;
+  border: 1px solid #dbeafe;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 12px;
+  font-style: normal;
+}
+
+.studio-jd-context p {
+  margin: 0;
+  color: #475569;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.studio-jd-resume-context {
+  max-height: 140px;
 }

@@ -153,7 +153,7 @@ describe("AI usage quota coordinator", () => {
     expect(result).toEqual({
       ok: false,
       error: "quota_exhausted",
-      message: "本邀请码的 3 次 AI 机会已使用完毕。",
+      message: "该邀请码的AI机会已使用完毕",
     });
     expect(repo.records).toEqual([]);
     expect(repo.decrements).toBe(0);
@@ -176,7 +176,7 @@ describe("AI usage quota coordinator", () => {
     expect(result).toEqual({
       ok: false,
       error: "quota_exhausted",
-      message: "本邀请码的 3 次 AI 机会已使用完毕。",
+      message: "该邀请码的AI机会已使用完毕",
     });
     expect(repo.decrements).toBe(0);
     expect(repo.records).toEqual([

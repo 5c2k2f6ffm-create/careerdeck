@@ -18,7 +18,9 @@ coverage/
 .logs/
 .superpowers/
 .preview-server/
+.codex-temp/
 .codex-temp-skills-search/
+tmp/
 .worktrees/
 .vercel/
 .next-*.log

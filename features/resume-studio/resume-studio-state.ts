@@ -1,3 +1,4 @@
+import { createEmptyJobRequirement } from "@/features/resume-studio/job-requirement";
 import type {
   ResumeEducationEntry,
   ResumeExtraEntry,
@@ -168,6 +169,47 @@ export function createInitialResumeStudioState(
       portfolio: [createEmptyExtraEntry()],
       custom: [createEmptyExtraEntry()],
     },
+    jobRequirement: createEmptyJobRequirement(),
+  };
+}
+
+export function createBlankResumeStudioState(
+  selectedTemplateId = "professional",
+): ResumeStudioState {
+  const state = createInitialResumeStudioState(selectedTemplateId);
+
+  return {
+    ...state,
+    profile: {
+      photoDataUrl: "",
+      name: field(),
+      headline: field(),
+      age: field(),
+      gender: field(),
+      politicalStatus: field(),
+      ethnicity: field(),
+      nativePlace: field(),
+      maritalStatus: field(),
+      yearsOfExperience: field(),
+      highestEducation: field(),
+      email: field(),
+      phone: field(),
+      wechat: field(),
+      location: field(),
+      website: field(),
+    },
+    summary: field(),
+    education: [createEmptyEducationEntry()],
+    experience: [createEmptyExperienceEntry()],
+    projects: [createEmptyProjectEntry()],
+    skills: [createEmptySkillEntry()],
+    extraSections: {
+      certificates: [createEmptyExtraEntry()],
+      languages: [createEmptyExtraEntry()],
+      portfolio: [createEmptyExtraEntry()],
+      custom: [createEmptyExtraEntry()],
+    },
+    jobRequirement: createEmptyJobRequirement(),
   };
 }
 

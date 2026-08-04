@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { LocalResumeList } from "@/components/resumes/local-resume-list";
 import { ResumeCard } from "@/components/resumes/resume-card";
 import { demoResumes } from "@/data/demo-resumes";
 
@@ -16,7 +17,7 @@ export default function DashboardPage() {
           <p className="eyebrow">我的简历</p>
           <h1>从可编辑的简历草稿开始。</h1>
           <p>
-            当前展示演示草稿和本地制作入口。CareerDeck 默认不保存所有用户生成的简历资料，后续云端保存会由用户主动触发。
+            查看公开参考简历，或从一份全新的空白简历开始。已编辑内容会优先保存在你的浏览器本地。
           </p>
         </div>
         <Link className="button button-primary" href="/editor/new">
@@ -24,19 +25,27 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      <div className="dashboard-toolbar">
-        <label>
-          <span className="sr-only">搜索简历</span>
-          <input type="search" placeholder="搜索简历" disabled />
-        </label>
-        <span>本地优先 · 可编辑预览</span>
-      </div>
+      <section className="dashboard-section" aria-labelledby="demo-resume-title">
+        <div className="dashboard-section-heading">
+          <h2 id="demo-resume-title">参考简历</h2>
+          <p>别人点进来即可查看这份“校招实习简历”。</p>
+        </div>
+        <div className="resume-grid">
+          {demoResumes.map((resume) => (
+            <ResumeCard key={resume.id} resume={resume} />
+          ))}
+        </div>
+      </section>
 
-      <div className="resume-grid">
-        {demoResumes.map((resume) => (
-          <ResumeCard key={resume.id} resume={resume} />
-        ))}
-      </div>
+      <section className="dashboard-section" aria-labelledby="local-resume-title">
+        <div className="dashboard-section-heading">
+          <h2 id="local-resume-title">我的本地简历</h2>
+          <p>新建或编辑后的简历会自动保存到这里，可继续编辑或删除。</p>
+        </div>
+        <div className="resume-grid">
+          <LocalResumeList />
+        </div>
+      </section>
     </main>
   );
 }

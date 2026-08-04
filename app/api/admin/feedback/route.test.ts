@@ -14,6 +14,7 @@ describe("GET /api/admin/feedback", () => {
     vi.resetModules();
     vi.stubEnv("CAREERDECK_SESSION_SECRET", "session-secret");
     vi.doMock("@/lib/admin/admin-session", () => ({
+      getAdminDeviceFingerprint: vi.fn(() => "test-device"),
       validateAdminSessionToken: vi.fn(async () => ({ adminUserId: "owner", role: "owner" })),
     }));
     vi.doMock("@/lib/db/connection", () => ({
@@ -65,6 +66,7 @@ describe("GET /api/admin/feedback", () => {
     vi.resetModules();
     vi.stubEnv("CAREERDECK_SESSION_SECRET", "session-secret");
     vi.doMock("@/lib/admin/admin-session", () => ({
+      getAdminDeviceFingerprint: vi.fn(() => "test-device"),
       validateAdminSessionToken: vi.fn(async () => ({ adminUserId: "owner", role: "owner" })),
     }));
     vi.doMock("@/lib/db/connection", () => ({

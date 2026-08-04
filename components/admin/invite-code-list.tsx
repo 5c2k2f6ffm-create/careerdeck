@@ -27,7 +27,20 @@ export function InviteCodeList() {
   }
 
   useEffect(() => {
-    void loadRows();
+    let cancelled = false;
+
+    void fetch("/api/admin/invite-codes")
+      .then((response) => response.json().catch(() => null))
+      .then((body: { inviteCodes?: InviteCodeRow[] } | null) => {
+        if (!cancelled) setRows(body?.inviteCodes ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setRows([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function disableCode(id: string) {

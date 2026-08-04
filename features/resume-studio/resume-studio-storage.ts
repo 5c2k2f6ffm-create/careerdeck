@@ -1,3 +1,4 @@
+import { normalizeJobRequirement } from "@/features/resume-studio/job-requirement";
 import { createInitialResumeStudioState } from "@/features/resume-studio/resume-studio-state";
 import type {
   ResumeStudioDraft,
@@ -129,6 +130,7 @@ function normalizeStructuredState(state: ResumeStudioState): ResumeStudioState {
     ],
     skills,
     extraSections: state.extraSections ?? defaults.extraSections,
+    jobRequirement: normalizeJobRequirement((state as unknown as { jobRequirement?: unknown }).jobRequirement),
   };
 }
 
