@@ -37,11 +37,20 @@ export type CareerDeckVisionExtractResult = {
   outputTokens: number;
 };
 
-const defaultVisionBaseUrl = "https://open.bigmodel.cn/api/paas/v4";
+const defaultVisionBaseUrl = "https://api.z.ai/api/paas/v4";
 const defaultVisionModel = "glm-4.6v-flash";
 const defaultOcrModel = "glm-ocr";
 const defaultVisionMaxOutputTokens = 1200;
 const defaultVisionTimeoutMs = 30000;
+
+function toBase64DataUrl(input: { base64: string; mimeType: string }) {
+  if (/^(data:|https?:\/\/)/i.test(input.base64)) return input.base64;
+  return `data:${input.mimeType || "application/octet-stream"};base64,${input.base64}`;
+}
+
+function shouldRetryDocumentOcrWithDataUrl(status: number) {
+  return status === 400 || status === 415 || status === 422;
+}
 
 export function getVisionApiKey(env: VisionEnvironment = process.env) {
   return env.CAREERDECK_VISION_API_KEY?.trim()
@@ -169,20 +178,26 @@ export async function callCareerDeckDocumentOcr(input: CareerDeckDocumentOcrInpu
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), input.timeoutMs);
+  const endpoint = `${input.baseUrl.replace(/\/+$/, "")}/layout_parsing`;
+
+  const postLayoutParsing = (file: string) => fetch(endpoint, {
+    method: "POST",
+    signal: controller.signal,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${input.apiKey}`,
+    },
+    body: JSON.stringify({
+      model: input.model,
+      file,
+    }),
+  });
 
   try {
-    const response = await fetch(`${input.baseUrl.replace(/\/+$/, "")}/layout_parsing`, {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${input.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: input.model,
-        file: input.base64,
-      }),
-    });
+    let response = await postLayoutParsing(input.base64);
+    if (shouldRetryDocumentOcrWithDataUrl(response.status) && !/^(data:|https?:\/\/)/i.test(input.base64)) {
+      response = await postLayoutParsing(toBase64DataUrl(input));
+    }
 
     if (!response.ok) {
       let providerMessage = "Document OCR request failed.";

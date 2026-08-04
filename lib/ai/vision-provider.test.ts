@@ -89,6 +89,40 @@ describe("CareerDeck vision provider", () => {
     expect(result).toEqual({ text: "# Resume\n\nProject text", inputTokens: 9, outputTokens: 0 });
   });
 
+  it("retries PDF OCR with a data URL when raw base64 is rejected", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: "invalid file" }), { status: 400 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            md_results: "Recovered PDF text",
+            usage: { total_tokens: 7 },
+          }),
+          { status: 200 },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await callCareerDeckDocumentOcr({
+      fileName: "resume.pdf",
+      mimeType: "application/pdf",
+      base64: "base64-pdf",
+      apiKey: "server-secret",
+      baseUrl: "https://api.z.ai/api/paas/v4",
+      model: "glm-ocr",
+      timeoutMs: 5000,
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const retryBody = JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string) as {
+      file: string;
+    };
+    expect(retryBody.file).toBe("data:application/pdf;base64,base64-pdf");
+    expect(result).toEqual({ text: "Recovered PDF text", inputTokens: 7, outputTokens: 0 });
+  });
+
   it("keeps the OCR model configurable separately from the image model", () => {
     expect(
       getVisionSettings({
@@ -98,6 +132,7 @@ describe("CareerDeck vision provider", () => {
       }),
     ).toMatchObject({
       apiKeyConfigured: true,
+      baseUrl: "https://api.z.ai/api/paas/v4",
       model: "glm-4.6v-flash",
       ocrModel: "glm-ocr",
     });
