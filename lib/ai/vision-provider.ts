@@ -46,7 +46,6 @@ const defaultVisionTimeoutMs = 30000;
 export function getVisionApiKey(env: VisionEnvironment = process.env) {
   return env.CAREERDECK_VISION_API_KEY?.trim()
     || env.ZAI_API_KEY?.trim()
-    || env.CAREERDECK_AI_API_KEY?.trim()
     || "";
 }
 

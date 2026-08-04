@@ -102,4 +102,14 @@ describe("CareerDeck vision provider", () => {
       ocrModel: "glm-ocr",
     });
   });
+
+  it("does not reuse the text-only AI key for vision extraction", () => {
+    expect(
+      getVisionSettings({
+        CAREERDECK_AI_API_KEY: "deepseek-secret",
+      }),
+    ).toMatchObject({
+      apiKeyConfigured: false,
+    });
+  });
 });
