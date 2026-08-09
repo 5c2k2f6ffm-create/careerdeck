@@ -10,6 +10,7 @@ import {
   callCareerDeckVisionExtract,
   getVisionApiKey,
   getVisionSettings,
+  VisionProviderRequestError,
 } from "@/lib/ai/vision-provider";
 import { getDb } from "@/lib/db/connection";
 import { createHttpOnlyCookie, readCookie } from "@/lib/http/cookies";
@@ -56,8 +57,21 @@ function isValidAiResult(result: { text: string; inputTokens: number; outputToke
 }
 
 function createVisionFailureMessage(error: unknown) {
-  const detail = error instanceof Error ? error.message.trim().slice(0, 180) : "";
-  return detail ? `${responseMessages.unavailable} (${detail})` : responseMessages.unavailable;
+  if (error instanceof VisionProviderRequestError) {
+    if (error.status === 429) {
+      return "文件识别服务繁忙，请稍后重试，或直接粘贴 JD 文本。";
+    }
+
+    if ([500, 502, 503, 504].includes(error.status)) {
+      return "文件识别服务暂时不可用，请稍后重试，或直接粘贴 JD 文本。";
+    }
+  }
+
+  if (error instanceof Error && error.name === "AbortError") {
+    return "文件识别超时，请稍后重试，或直接粘贴 JD 文本。";
+  }
+
+  return responseMessages.unavailable;
 }
 
 export async function POST(request: Request) {

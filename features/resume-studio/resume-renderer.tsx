@@ -7,6 +7,37 @@ import type {
 } from "@/features/resume-studio/types";
 import type { CSSProperties } from "react";
 
+export type ResumePreviewDensity = "standard" | "compact" | "tight" | "minimum";
+
+export const resumePreviewDensityLevels: ResumePreviewDensity[] = ["standard", "compact", "tight", "minimum"];
+
+const densityProfiles: Record<ResumePreviewDensity, {
+  maxFontSizePt: number;
+  maxLineHeight: number;
+  maxSectionGapPt: number;
+  maxPageMarginMm: number;
+  entryGapPx: number;
+  listGapPx: number;
+  skillGapPx: number;
+  headingPaddingPx: number;
+  headerPaddingMm: number;
+  nameFontSizePt: number;
+  sectionTitleFontSizePt: number;
+}> = {
+  standard: { maxFontSizePt: 11, maxLineHeight: 1.7, maxSectionGapPt: 20, maxPageMarginMm: 24, entryGapPx: 5, listGapPx: 4, skillGapPx: 8, headingPaddingPx: 6, headerPaddingMm: 3, nameFontSizePt: 14, sectionTitleFontSizePt: 11 },
+  compact: { maxFontSizePt: 10, maxLineHeight: 1.25, maxSectionGapPt: 8, maxPageMarginMm: 14, entryGapPx: 4, listGapPx: 3, skillGapPx: 6, headingPaddingPx: 4, headerPaddingMm: 2.5, nameFontSizePt: 13.5, sectionTitleFontSizePt: 10.5 },
+  tight: { maxFontSizePt: 9.5, maxLineHeight: 1.2, maxSectionGapPt: 6, maxPageMarginMm: 12, entryGapPx: 3, listGapPx: 2, skillGapPx: 5, headingPaddingPx: 3, headerPaddingMm: 2, nameFontSizePt: 13, sectionTitleFontSizePt: 10 },
+  minimum: { maxFontSizePt: 9, maxLineHeight: 1.15, maxSectionGapPt: 4, maxPageMarginMm: 10, entryGapPx: 2, listGapPx: 1, skillGapPx: 4, headingPaddingPx: 2, headerPaddingMm: 1.6, nameFontSizePt: 12.5, sectionTitleFontSizePt: 9.5 },
+};
+
+function cap(value: number, max: number) {
+  return Math.min(value, max);
+}
+
+function formatPt(value: number) {
+  return `${Number.isInteger(value) ? value : value.toFixed(1)}pt`;
+}
+
 function visibleValue(field: ResumeField | undefined) {
   return field?.visible && field.value.trim() ? field.value.trim() : "";
 }
@@ -29,9 +60,13 @@ function readableHeaderText(hex: string) {
 }
 
 export function ResumeRenderer({
+  ariaHidden = false,
+  density = "standard",
   state,
   template,
 }: {
+  ariaHidden?: boolean;
+  density?: ResumePreviewDensity;
   state: ResumeStudioState;
   template: ResumeStudioTemplate;
 }) {
@@ -154,7 +189,8 @@ export function ResumeRenderer({
   }
 
   const activeOrder = state.modules.filter((module) => module.active).map((module) => module.id);
-  const fontSize = state.appearance.fontScale === "small" ? "10pt" : state.appearance.fontScale === "large" ? "11pt" : "10.5pt";
+  const densityProfile = densityProfiles[density];
+  const baseFontSize = state.appearance.fontScale === "small" ? 10 : state.appearance.fontScale === "large" ? 11 : 10.5;
   const style = {
     "--resume-accent": state.appearance.accentColor,
     "--resume-header-text": readableHeaderText(state.appearance.accentColor),
@@ -165,16 +201,23 @@ export function ResumeRenderer({
       : state.appearance.fontFamily === "inter"
         ? 'Inter, Arial, sans-serif'
         : '"Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif',
-    "--resume-font-size": fontSize,
-    "--resume-line-height": state.appearance.lineHeight,
-    "--resume-section-gap": `${state.appearance.sectionGap}pt`,
-    "--resume-page-margin": `${state.appearance.pageMargin}mm`,
+    "--resume-font-size": formatPt(cap(baseFontSize, densityProfile.maxFontSizePt)),
+    "--resume-line-height": cap(state.appearance.lineHeight, densityProfile.maxLineHeight),
+    "--resume-section-gap": `${cap(state.appearance.sectionGap, densityProfile.maxSectionGapPt)}pt`,
+    "--resume-page-margin": `${cap(state.appearance.pageMargin, densityProfile.maxPageMarginMm)}mm`,
+    "--resume-entry-gap": `${densityProfile.entryGapPx}px`,
+    "--resume-list-gap": `${densityProfile.listGapPx}px`,
+    "--resume-skill-gap": `${densityProfile.skillGapPx}px`,
+    "--resume-heading-padding": `${densityProfile.headingPaddingPx}px`,
+    "--resume-header-padding-y": `${densityProfile.headerPaddingMm}mm`,
+    "--resume-name-font-size": formatPt(densityProfile.nameFontSizePt),
+    "--resume-section-title-font-size": formatPt(densityProfile.sectionTitleFontSizePt),
     "--resume-border": state.appearance.borderStyle === "none" ? "transparent" : "#dfe3ea",
     "--resume-chip-width": state.appearance.contentWidth === "full" ? "100%" : state.appearance.contentWidth === "compact" ? "min(100%, 220px)" : "max-content",
     "--resume-radius": state.appearance.borderRadius === "small" ? "4px" : state.appearance.borderRadius === "standard" ? "8px" : "999px",
   } as CSSProperties;
   return (
-    <article className={["studio-resume-paper", `studio-resume-${template.layout}`, `studio-resume-${template.theme}`].join(" ")} style={style} aria-label="简历实时预览">
+    <article aria-hidden={ariaHidden || undefined} aria-label={ariaHidden ? undefined : "简历实时预览"} className={["studio-resume-paper", `studio-resume-${template.layout}`, `studio-resume-${template.theme}`].join(" ")} data-density={density} style={style}>
       {activeOrder.map((sectionId, index) => renderSection(sectionId, index === 0))}
     </article>
   );

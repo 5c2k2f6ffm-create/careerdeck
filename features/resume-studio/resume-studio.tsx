@@ -10,7 +10,9 @@ import { JobRequirementDialog } from "@/features/resume-studio/job-requirement-d
 import { normalizeJobRequirement } from "@/features/resume-studio/job-requirement";
 import { ModuleSidebar } from "@/features/resume-studio/module-sidebar";
 import { PhotoCropDialog } from "@/features/resume-studio/photo-crop-dialog";
-import { ResumeRenderer } from "@/features/resume-studio/resume-renderer";
+import { applyResumeImportDraft, type ResumeImportDraft } from "@/features/resume-studio/resume-import";
+import { ResumeImportDialog } from "@/features/resume-studio/resume-import-dialog";
+import { ResumeRenderer, resumePreviewDensityLevels, type ResumePreviewDensity } from "@/features/resume-studio/resume-renderer";
 import { ThemeEditor } from "@/features/resume-studio/theme-editor";
 import { createWordDocument, createWordFileName } from "@/features/resume-studio/word-export";
 import {
@@ -69,35 +71,93 @@ type EntryModuleId = "education" | "experience" | "projects" | "skills";
 type HighlightModuleId = "education" | "experience" | "projects";
 type AiTarget = { input: string; title: string; onApply: (value: string) => void };
 type ResumeStorageMode = "demo" | "new" | "local";
+type OnePageStatus = "fit" | "adjusted" | "overflow";
+type OnePageFit = { density: ResumePreviewDensity; overflowMm: number; status: OnePageStatus };
+
+const initialOnePageFit: OnePageFit = { density: "standard", overflowMm: 0, status: "fit" };
+
+function sameOnePageFit(left: OnePageFit, right: OnePageFit) {
+  return left.density === right.density && left.status === right.status && left.overflowMm === right.overflowMm;
+}
+
+function getA4Metrics(container: HTMLDivElement | null) {
+  const paper = container?.querySelector<HTMLElement>(".studio-resume-paper");
+  if (!paper || paper.offsetWidth <= 0) return null;
+  const pageHeight = paper.offsetWidth * (297 / 210);
+  return {
+    contentHeight: paper.scrollHeight,
+    fits: paper.scrollHeight <= pageHeight + 2,
+    pageHeight,
+  };
+}
 
 function A4Preview({ state, template }: { state: ResumeStudioState; template: ResumeStudioTemplate }) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const paperRef = useRef<HTMLDivElement | null>(null);
+  const measureRefs = useRef<Record<ResumePreviewDensity, HTMLDivElement | null>>({ standard: null, compact: null, tight: null, minimum: null });
+  const [onePageFit, setOnePageFit] = useState<OnePageFit>(initialOnePageFit);
   const [scale, setScale] = useState(1);
   const [height, setHeight] = useState(0);
 
   useLayoutEffect(() => {
     const update = () => {
       const stage = stageRef.current;
-      const paper = paperRef.current;
-      if (!stage || !paper) return;
-      const nextScale = Math.min(1, Math.max(0.45, (stage.clientWidth - 32) / paper.offsetWidth));
+      const visibleMetrics = getA4Metrics(paperRef.current);
+      if (!stage || !visibleMetrics) return;
+      const measureResults = resumePreviewDensityLevels
+        .map((density) => ({ density, metrics: getA4Metrics(measureRefs.current[density]) }))
+        .filter((item): item is { density: ResumePreviewDensity; metrics: NonNullable<ReturnType<typeof getA4Metrics>> } => Boolean(item.metrics));
+      const firstFit = measureResults.find((item) => item.metrics.fits);
+      const minimumResult = measureResults[measureResults.length - 1];
+      const selectedDensity = firstFit?.density ?? "minimum";
+      const selectedMetrics = firstFit?.metrics ?? minimumResult?.metrics ?? visibleMetrics;
+      const overflowMm = selectedMetrics.fits ? 0 : Math.ceil(((selectedMetrics.contentHeight - selectedMetrics.pageHeight) / selectedMetrics.pageHeight) * 297);
+      const nextFit: OnePageFit = {
+        density: selectedDensity,
+        overflowMm,
+        status: firstFit ? (selectedDensity === "standard" ? "fit" : "adjusted") : "overflow",
+      };
+      const paperWidth = paperRef.current?.querySelector<HTMLElement>(".studio-resume-paper")?.offsetWidth ?? stage.clientWidth;
+      const nextScale = Math.min(1, Math.max(0.45, (stage.clientWidth - 32) / paperWidth));
+      setOnePageFit((current) => sameOnePageFit(current, nextFit) ? current : nextFit);
       setScale(nextScale);
-      setHeight(paper.scrollHeight * nextScale);
+      setHeight(selectedMetrics.contentHeight * nextScale);
     };
     const observer = new ResizeObserver(update);
     if (stageRef.current) observer.observe(stageRef.current);
     if (paperRef.current) observer.observe(paperRef.current);
+    resumePreviewDensityLevels.forEach((density) => {
+      const node = measureRefs.current[density];
+      if (node) observer.observe(node);
+    });
     update();
     return () => observer.disconnect();
   }, [state, template]);
 
+  const onePageMessage = onePageFit.status === "overflow"
+    ? `当前内容已压缩到最紧凑仍超出一页约 ${onePageFit.overflowMm}mm。导出不受限制，建议精简低优先级条目。`
+    : onePageFit.status === "adjusted"
+      ? "已自动压缩预览密度以适配一页纸，导出时会使用当前预览排版。"
+      : "";
+
   return (
     <div className="studio-paper-stage" ref={stageRef}>
+      {onePageMessage ? (
+        <div className={["studio-one-page-alert", onePageFit.status === "adjusted" ? "studio-one-page-alert-ok" : ""].join(" ")} role="status">
+          {onePageMessage}
+        </div>
+      ) : null}
       <div className="studio-paper-preview-frame" style={{ height: String(height) + "px" }}>
         <div className="studio-paper-preview-canvas" style={{ transform: "translateX(-50%) scale(" + scale + ")" }}>
-          <div ref={paperRef}><ResumeRenderer state={state} template={template} /></div>
+          <div ref={paperRef}><ResumeRenderer density={onePageFit.density} state={state} template={template} /></div>
         </div>
+      </div>
+      <div className="studio-paper-measure-stack" aria-hidden="true">
+        {resumePreviewDensityLevels.map((density) => (
+          <div key={density} ref={(node) => { measureRefs.current[density] = node; }}>
+            <ResumeRenderer ariaHidden density={density} state={state} template={template} />
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -214,6 +274,7 @@ export function ResumeStudio({
   const [themeOpen, setThemeOpen] = useState(false);
   const [aiTestOpen, setAiTestOpen] = useState(false);
   const [jdMatchOpen, setJdMatchOpen] = useState(false);
+  const [resumeImportOpen, setResumeImportOpen] = useState(false);
   const [jobRequirementOpen, setJobRequirementOpen] = useState(false);
   const [wordExportConfirmOpen, setWordExportConfirmOpen] = useState(false);
   const historyRef = useRef<ResumeStudioState[]>([state]);
@@ -324,6 +385,19 @@ export function ResumeStudio({
   function handleExportPdf() {
     setSaveMessage("PDF 打印窗口已打开");
     window.print();
+  }
+
+  function handleResumeImportApply(draft: ResumeImportDraft) {
+    let nextMessage = "识别内容已存在，未覆盖已有字段";
+    setState((current) => {
+      const result = applyResumeImportDraft(current, draft);
+      if (result.fieldCount > 0) {
+        nextMessage = `已导入 ${result.fieldCount} 项内容`;
+      }
+      return result.state;
+    });
+    setResumeImportOpen(false);
+    setSaveMessage(nextMessage);
   }
 
   function updateProfile(key: keyof Omit<ResumeProfileFields, "photoDataUrl">, value: string) {
@@ -555,6 +629,7 @@ export function ResumeStudio({
         <div className="studio-toolbar" aria-label="简历制作工具栏">
           <button aria-label="撤销" type="button">↶</button>
           <button aria-label="重做" type="button">↷</button>
+          <button onClick={() => setResumeImportOpen(true)} type="button">AI 导入</button>
           <button onClick={() => setJobRequirementOpen(true)} type="button">JD 要求</button>
           <button onClick={handleLocalSave} type="button">本地保存</button>
           <button aria-label="PDF 导出" onClick={handleExportPdf} type="button">PDF 导出</button>
@@ -580,6 +655,13 @@ export function ResumeStudio({
             setState((current) => setPhoto(current, dataUrl, shape));
             setPendingPhotoSource("");
           }}
+        />
+      ) : null}
+      {resumeImportOpen ? (
+        <ResumeImportDialog
+          onApply={handleResumeImportApply}
+          onClose={() => setResumeImportOpen(false)}
+          resumeId={resumeTitle}
         />
       ) : null}
       {aiModuleId ? (

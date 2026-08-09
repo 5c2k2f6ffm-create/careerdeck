@@ -94,4 +94,23 @@ describe("ResumeRenderer structured preview", () => {
       "--resume-radius": "999px",
     });
   });
+
+  it("caps typography and spacing when preview density is compressed", () => {
+    const state = createInitialResumeStudioState();
+    state.appearance.fontScale = "large";
+    state.appearance.pageMargin = 24;
+    state.appearance.lineHeight = 1.7;
+    state.appearance.sectionGap = 20;
+
+    render(<ResumeRenderer density="minimum" state={state} template={getResumeStudioTemplate("academic")} />);
+
+    const preview = screen.getByLabelText("简历实时预览");
+    expect(preview).toHaveAttribute("data-density", "minimum");
+    expect(preview).toHaveStyle({
+      "--resume-font-size": "9pt",
+      "--resume-page-margin": "10mm",
+      "--resume-line-height": "1.15",
+      "--resume-section-gap": "4pt",
+    });
+  });
 });

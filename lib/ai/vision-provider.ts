@@ -19,6 +19,7 @@ export type CareerDeckVisionExtractInput = {
   model: string;
   maxOutputTokens: number;
   timeoutMs: number;
+  retryDelaysMs?: number[];
 };
 
 export type CareerDeckDocumentOcrInput = {
@@ -29,6 +30,7 @@ export type CareerDeckDocumentOcrInput = {
   baseUrl: string;
   model: string;
   timeoutMs: number;
+  retryDelaysMs?: number[];
 };
 
 export type CareerDeckVisionExtractResult = {
@@ -42,6 +44,17 @@ const defaultVisionModel = "glm-4.6v-flash";
 const defaultOcrModel = "glm-ocr";
 const defaultVisionMaxOutputTokens = 1200;
 const defaultVisionTimeoutMs = 30000;
+const defaultTransientRetryDelaysMs = [600, 1600];
+
+export class VisionProviderRequestError extends Error {
+  constructor(
+    public readonly providerMessage: string,
+    public readonly status: number,
+  ) {
+    super(`${providerMessage} (status ${status})`);
+    this.name = "VisionProviderRequestError";
+  }
+}
 
 function toBase64DataUrl(input: { base64: string; mimeType: string }) {
   if (/^(data:|https?:\/\/)/i.test(input.base64)) return input.base64;
@@ -50,6 +63,35 @@ function toBase64DataUrl(input: { base64: string; mimeType: string }) {
 
 function shouldRetryDocumentOcrWithDataUrl(status: number) {
   return status === 400 || status === 415 || status === 422;
+}
+
+function shouldRetryTransientProviderStatus(status: number) {
+  return status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
+}
+
+function getTransientRetryDelays(input?: number[]) {
+  return input ?? defaultTransientRetryDelaysMs;
+}
+
+async function wait(ms: number) {
+  if (ms <= 0) return;
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithTransientRetry(
+  request: () => Promise<Response>,
+  retryDelaysMs?: number[],
+) {
+  const delays = getTransientRetryDelays(retryDelaysMs);
+  let response = await request();
+
+  for (const delayMs of delays) {
+    if (!shouldRetryTransientProviderStatus(response.status)) return response;
+    await wait(delayMs);
+    response = await request();
+  }
+
+  return response;
 }
 
 export function getVisionApiKey(env: VisionEnvironment = process.env) {
@@ -102,7 +144,7 @@ export async function callCareerDeckVisionExtract(input: CareerDeckVisionExtract
   const timeout = setTimeout(() => controller.abort(), input.timeoutMs);
 
   try {
-    const response = await fetch(`${input.baseUrl.replace(/\/+$/, "")}/chat/completions`, {
+    const response = await fetchWithTransientRetry(() => fetch(`${input.baseUrl.replace(/\/+$/, "")}/chat/completions`, {
       method: "POST",
       signal: controller.signal,
       headers: {
@@ -127,7 +169,7 @@ export async function callCareerDeckVisionExtract(input: CareerDeckVisionExtract
           },
         ],
       }),
-    });
+    }), input.retryDelaysMs);
 
     if (!response.ok) {
       let providerMessage = "Vision provider request failed.";
@@ -138,7 +180,7 @@ export async function callCareerDeckVisionExtract(input: CareerDeckVisionExtract
       } catch {
         // Keep the generic message if provider response is not JSON.
       }
-      throw new Error(`${providerMessage} (status ${response.status})`);
+      throw new VisionProviderRequestError(providerMessage, response.status);
     }
 
     const body = (await response.json()) as {
@@ -194,9 +236,15 @@ export async function callCareerDeckDocumentOcr(input: CareerDeckDocumentOcrInpu
   });
 
   try {
-    let response = await postLayoutParsing(input.base64);
+    let response = await fetchWithTransientRetry(
+      () => postLayoutParsing(input.base64),
+      input.retryDelaysMs,
+    );
     if (shouldRetryDocumentOcrWithDataUrl(response.status) && !/^(data:|https?:\/\/)/i.test(input.base64)) {
-      response = await postLayoutParsing(toBase64DataUrl(input));
+      response = await fetchWithTransientRetry(
+        () => postLayoutParsing(toBase64DataUrl(input)),
+        input.retryDelaysMs,
+      );
     }
 
     if (!response.ok) {
@@ -214,7 +262,7 @@ export async function callCareerDeckDocumentOcr(input: CareerDeckDocumentOcrInpu
       } catch {
         // Keep the generic message if provider response is not JSON.
       }
-      throw new Error(`${providerMessage} (status ${response.status})`);
+      throw new VisionProviderRequestError(providerMessage, response.status);
     }
 
     const body = (await response.json()) as {

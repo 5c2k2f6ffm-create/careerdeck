@@ -1722,6 +1722,126 @@ input {
   line-height: 1.7;
 }
 
+.studio-import-dialog {
+  width: min(760px, 100%);
+}
+
+.studio-import-input {
+  display: grid;
+  gap: 8px;
+  color: #4b5563;
+  font-size: 13px;
+}
+
+.studio-import-input textarea {
+  min-height: 220px;
+  padding: 12px 14px;
+  border: 1px solid #dfe3ea;
+  border-radius: 8px;
+  color: #111827;
+  background: #ffffff;
+  font: inherit;
+  line-height: 1.6;
+}
+
+.studio-import-input textarea:focus {
+  border-color: #9bb7ff;
+  outline: 3px solid rgba(31, 94, 255, 0.12);
+}
+
+.studio-import-note,
+.studio-import-status,
+.studio-import-unmatched p {
+  margin: 0;
+  color: #4b5563;
+  line-height: 1.7;
+}
+
+.studio-import-status {
+  color: #087f5b;
+  font-size: 13px;
+}
+
+.studio-import-preview,
+.studio-import-detail-preview,
+.studio-import-unmatched {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #dfe4eb;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.studio-import-preview h3,
+.studio-import-detail-preview h3,
+.studio-import-unmatched h3 {
+  margin: 0;
+  color: #111827;
+  font-size: 14px;
+}
+
+.studio-import-preview ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-import-preview li {
+  padding: 6px 9px;
+  border: 1px solid #cfd6e0;
+  border-radius: 999px;
+  color: #111827;
+  background: #ffffff;
+  font-size: 13px;
+}
+
+.studio-import-detail-preview {
+  background: #ffffff;
+}
+
+.studio-import-preview-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+
+.studio-import-preview-card > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.studio-import-preview-card strong,
+.studio-import-preview-card b {
+  color: #111827;
+}
+
+.studio-import-preview-card span {
+  color: #667085;
+  font-size: 12px;
+}
+
+.studio-import-preview-card p,
+.studio-import-preview-card ul {
+  margin: 0;
+  color: #4b5563;
+  line-height: 1.65;
+}
+
+.studio-import-preview-card ul {
+  display: grid;
+  gap: 4px;
+  padding-left: 18px;
+}
+
 .studio-dialog-actions button {
   min-height: 38px;
   padding: 0 13px;
@@ -2375,6 +2495,39 @@ input {
   padding: 18px 16px 70px;
 }
 
+.studio-one-page-alert {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  width: min(210mm, 100%);
+  margin: 0 auto 12px;
+  padding: 9px 12px;
+  border: 1px solid #f2c94c;
+  border-radius: 8px;
+  color: #6b4e00;
+  background: #fff8dc;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.studio-one-page-alert-ok {
+  border-color: #9bd7b5;
+  color: #0f5132;
+  background: #edf9f1;
+}
+
+.studio-paper-measure-stack {
+  position: absolute;
+  top: 0;
+  left: -10000px;
+  width: 210mm;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+
 .studio-paper-preview-frame {
   position: relative;
   width: 100%;
@@ -2392,6 +2545,8 @@ input {
   box-sizing: border-box;
   display: grid;
   gap: var(--resume-section-gap, 10pt);
+  grid-auto-rows: max-content;
+  align-content: start;
   width: 210mm;
   min-width: 210mm;
   min-height: 297mm;
@@ -2427,13 +2582,17 @@ input {
   gap: 18px;
   box-sizing: border-box;
   margin: calc(var(--resume-page-margin, 16mm) * -1) calc(var(--resume-page-margin, 16mm) * -1) 3mm;
-  padding: 3mm var(--resume-page-margin, 16mm) 3mm;
+  width: calc(100% + (var(--resume-page-margin, 16mm) * 2));
+  max-width: none;
+  inline-size: calc(100% + (var(--resume-page-margin, 16mm) * 2));
+  max-inline-size: none;
+  padding: var(--resume-header-padding-y, 3mm) var(--resume-page-margin, 16mm) var(--resume-header-padding-y, 3mm);
   color: white;
   background: var(--resume-accent, var(--accent));
 }
 
 .studio-resume-header h2 {
-  font-size: 14pt;
+  font-size: var(--resume-name-font-size, 14pt);
   line-height: 1.15;
 }
 
@@ -2486,6 +2645,10 @@ input {
 
 .studio-resume-header-inline {
   margin: 0;
+  width: 100%;
+  max-width: 100%;
+  inline-size: 100%;
+  max-inline-size: 100%;
   border-radius: 8px;
 }
 
@@ -2510,10 +2673,10 @@ input {
 }
 
 .studio-resume-paper h3 {
-  padding-bottom: 6px;
+  padding-bottom: var(--resume-heading-padding, 6px);
   border-bottom: 1px solid var(--resume-border, #dfe3ea);
   color: var(--resume-heading, #111827);
-  font-size: 11pt;
+  font-size: var(--resume-section-title-font-size, 11pt);
   letter-spacing: 0;
 }
 
@@ -2536,7 +2699,7 @@ input {
 
 .studio-resume-entry {
   display: grid;
-  gap: 5px;
+  gap: var(--resume-entry-gap, 5px);
   max-width: 100%;
   break-inside: avoid;
   page-break-inside: avoid;
@@ -2575,7 +2738,7 @@ input {
 
 .studio-resume-entry ul {
   display: grid;
-  gap: 4px;
+  gap: var(--resume-list-gap, 4px);
   max-width: 100%;
   margin: 0;
   padding-left: 18px;
@@ -2588,7 +2751,7 @@ input {
 .studio-skill-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--resume-skill-gap, 8px);
 }
 
 .studio-skill-list span {
@@ -2701,7 +2864,9 @@ input {
   .studio-sidebar,
   .studio-editor-panel,
   .studio-preview-heading,
-  .studio-theme-panel {
+  .studio-theme-panel,
+  .studio-one-page-alert,
+  .studio-paper-measure-stack {
     display: none !important;
   }
 

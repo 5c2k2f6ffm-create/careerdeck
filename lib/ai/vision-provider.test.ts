@@ -4,6 +4,7 @@ import {
   callCareerDeckDocumentOcr,
   callCareerDeckVisionExtract,
   getVisionSettings,
+  VisionProviderRequestError,
 } from "@/lib/ai/vision-provider";
 
 describe("CareerDeck vision provider", () => {
@@ -51,6 +52,63 @@ describe("CareerDeck vision provider", () => {
       image_url: { url: "base64-image" },
     });
     expect(result).toEqual({ text: "extracted jd text", inputTokens: 3, outputTokens: 5 });
+  });
+
+  it("retries transient provider overloads for uploaded screenshots", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: { message: "temporarily overloaded" } }), { status: 429 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: "recovered jd text" } }],
+            usage: { prompt_tokens: 4, completion_tokens: 6 },
+          }),
+          { status: 200 },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await callCareerDeckVisionExtract({
+      kind: "jd",
+      fileName: "jd.png",
+      mimeType: "image/png",
+      base64: "base64-image",
+      apiKey: "server-secret",
+      baseUrl: "https://api.z.ai/api/paas/v4",
+      model: "glm-4.6v-flash",
+      maxOutputTokens: 800,
+      timeoutMs: 5000,
+      retryDelaysMs: [0],
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result).toEqual({ text: "recovered jd text", inputTokens: 4, outputTokens: 6 });
+  });
+
+  it("preserves provider status for user-facing error mapping", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ error: { message: "temporarily overloaded" } }), { status: 429 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(callCareerDeckVisionExtract({
+      kind: "jd",
+      fileName: "jd.png",
+      mimeType: "image/png",
+      base64: "base64-image",
+      apiKey: "server-secret",
+      baseUrl: "https://api.z.ai/api/paas/v4",
+      model: "glm-4.6v-flash",
+      maxOutputTokens: 800,
+      timeoutMs: 5000,
+      retryDelaysMs: [0],
+    })).rejects.toMatchObject({
+      status: 429,
+      providerMessage: "temporarily overloaded",
+    } satisfies Partial<VisionProviderRequestError>);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("uses layout parsing for uploaded PDFs", async () => {

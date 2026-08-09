@@ -39,4 +39,44 @@ describe("AI feature registry", () => {
     expect(prompt).toContain("简历：张同学有数据分析项目经验。");
     expect(prompt).not.toContain("输出中请区分：可直接使用");
   });
+
+  it("keeps resume import as a JSON-only internal contract", () => {
+    expect(resumeAiFeatureValues).toContain("resume_import_structured");
+
+    const config = getAiFeatureConfig("resume_import_structured");
+    const prompt = buildAiPrompt(
+      "resume_import_structured",
+      "李同学，四川大学药学硕士，参与药品数据清洗项目。",
+    );
+
+    expect(config).toMatchObject({
+      key: "resume_import_structured",
+      label: "一键导入简历",
+      ownerModule: "features/resume-studio/import",
+    });
+    expect(prompt).toContain("输出必须是一个合法 JSON 对象");
+    expect(prompt).toContain("JSON 顶层字段只能包含");
+    expect(prompt).toContain("先判断每段内容属于哪个板块");
+    expect(prompt).toContain("description 只放项目/经历背景");
+    expect(prompt).toContain("highlights 放具体动作");
+    expect(prompt).toContain("不要把整段原文全部塞进 description");
+    expect(prompt).toContain("Return JSON only.");
+    expect(prompt).not.toContain("输出中请区分：可直接使用");
+    expect(prompt).not.toContain("待补充事实");
+  });
+
+  it("adds low-AI-tone resume writing guardrails to rewrite prompts", () => {
+    const prompt = buildAiPrompt(
+      "experience_rewrite",
+      "用户经历：参与校园药品数据整理，负责字段核对和表格清洗。",
+    );
+
+    expect(prompt).toContain("低 AI 味");
+    expect(prompt).toContain("不得复刻");
+    expect(prompt).toContain("岗位相关对象");
+    expect(prompt).toContain("没有数字就不要编数字");
+    expect(prompt).toContain("赋能");
+    expect(prompt).toContain("只输出可直接粘贴进简历的中文文本");
+    expect(prompt).not.toContain("输出中请区分：可直接使用");
+  });
 });
