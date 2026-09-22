@@ -27,7 +27,7 @@ const modules: ResumeModuleInstance[] = [
 }));
 
 export const campusInternshipResumeState: ResumeStudioState = {
-  selectedTemplateId: "professional",
+  selectedTemplateId: "classic",
   selectedModuleId: "profile",
   photoShape: "circle",
   appearance: {

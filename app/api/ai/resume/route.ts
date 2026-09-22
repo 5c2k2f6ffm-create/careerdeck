@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { resumeAiFeatureValues } from "@/lib/ai/ai-feature-registry";
+import { getAiFeatureConfig, resumeAiFeatureValues } from "@/lib/ai/ai-feature-registry";
 import { callCareerDeckAi, getAiApiKey, getAiSettings, validateAiInputLength } from "@/lib/ai/ai-provider";
 import { runAiRequestWithQuota } from "@/lib/ai/ai-quota";
 import { createAiUsageRepository, type AiUsageDb } from "@/lib/ai/ai-usage-db";
@@ -47,6 +47,8 @@ export async function POST(request: Request) {
   }
 
   const settings = getAiSettings();
+  const featureConfig = getAiFeatureConfig(parsed.data.feature);
+  const maxOutputTokens = featureConfig.maxOutputTokens ?? settings.maxOutputTokens;
   if (!validateAiInputLength(parsed.data.input, settings)) {
     return NextResponse.json(
       { error: "input_too_long", message: "输入内容过长，请精简后重试。" },
@@ -78,10 +80,12 @@ export async function POST(request: Request) {
         feature: parsed.data.feature,
         input: parsed.data.input,
         model,
-        maxOutputTokens: settings.maxOutputTokens,
+        maxOutputTokens,
         timeoutMs: settings.timeoutMs,
         baseUrl: settings.baseUrl,
         apiKey: getAiApiKey(),
+        provider: settings.provider,
+        responseFormat: featureConfig.responseFormat,
       });
 
       if (!isValidAiResult(aiResult)) {
@@ -128,10 +132,12 @@ export async function POST(request: Request) {
       feature: parsed.data.feature,
       input: parsed.data.input,
       model,
-      maxOutputTokens: settings.maxOutputTokens,
+      maxOutputTokens,
       timeoutMs: settings.timeoutMs,
       baseUrl: settings.baseUrl,
       apiKey: getAiApiKey(),
+      provider: settings.provider,
+      responseFormat: featureConfig.responseFormat,
     }),
   });
 

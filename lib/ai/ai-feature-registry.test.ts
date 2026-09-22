@@ -40,6 +40,25 @@ describe("AI feature registry", () => {
     expect(prompt).not.toContain("输出中请区分：可直接使用");
   });
 
+  it("keeps AI output evaluation as a JSON-only, fact-locked feature", () => {
+    expect(resumeAiFeatureValues).toContain("ai_output_evaluation");
+
+    const config = getAiFeatureConfig("ai_output_evaluation");
+    const prompt = buildAiPrompt("ai_output_evaluation", "简历事实、JD 和 AI 输出");
+
+    expect(config).toMatchObject({
+      key: "ai_output_evaluation",
+      label: "AI 输出评估",
+      ownerModule: "features/resume-studio/evaluation",
+      maxOutputTokens: 1400,
+      responseFormat: "json_object",
+    });
+    expect(prompt).toContain("不得新增、猜测、扩写");
+    expect(prompt).toContain("合法 JSON 对象");
+    expect(prompt).toContain("不代表真实招聘人员");
+    expect(prompt).toContain("Return JSON only.");
+  });
+
   it("keeps resume import as a JSON-only internal contract", () => {
     expect(resumeAiFeatureValues).toContain("resume_import_structured");
 

@@ -35,6 +35,7 @@ describe("Word resume export", () => {
     state.appearance.pageMargin = 20;
     state.appearance.contentWidth = "fit";
     state.appearance.borderRadius = "pill";
+    state.appearance.borderStyle = "none";
 
     const document = createWordDocument(state);
 
@@ -46,6 +47,7 @@ describe("Word resume export", () => {
     expect(document).toContain(".skills .skill-item");
     expect(document).toContain("width: auto");
     expect(document).toContain("border-radius: 999pt");
+    expect(document).toContain("border: 0 solid");
   });
 
   it("omits hidden fields and escapes user-entered markup", () => {
@@ -71,5 +73,17 @@ describe("Word resume export", () => {
     expect(document).toContain('font-family: "Microsoft YaHei", Arial, sans-serif');
     expect(document).toContain("font-size: 10.5pt; line-height: 1.3");
     expect(document).toContain("page-break-inside: avoid");
+  });
+
+  it("puts academic personal information before user-reordered sections", () => {
+    const state = createInitialResumeStudioState("academic");
+    state.modules = [
+      ...state.modules.filter((module) => module.id !== "profile"),
+      state.modules.find((module) => module.id === "profile")!,
+    ];
+
+    const document = createWordDocument(state);
+
+    expect(document.indexOf("<header>")).toBeLessThan(document.indexOf("<section>"));
   });
 });

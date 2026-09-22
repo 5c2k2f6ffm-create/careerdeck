@@ -34,7 +34,7 @@ function readLibrary(): LocalResumeRecord[] {
       if (typeof item.updatedAt !== "string" || typeof item.templateId !== "string") return [];
       const snapshotRaw = JSON.stringify(item.snapshot ?? null);
       const snapshot = parseResumeStudioSnapshot(snapshotRaw);
-      return snapshot ? [{ id: item.id, title: item.title, updatedAt: item.updatedAt, templateId: item.templateId, snapshot }] : [];
+      return snapshot ? [{ id: item.id, title: item.title, updatedAt: item.updatedAt, templateId: snapshot.state.selectedTemplateId, snapshot }] : [];
     });
   } catch {
     return [];

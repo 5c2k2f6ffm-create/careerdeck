@@ -5,12 +5,12 @@ import { TemplateCard } from "@/components/templates/template-card";
 import type { ResumeTemplate } from "@/lib/template-schema";
 
 const liveTemplate: ResumeTemplate = {
-  id: "professional",
-  name: "专业标准",
-  sourceFamily: "Professional",
+  id: "classic",
+  name: "经典单页",
+  sourceFamily: "Classic",
   category: "core",
   description: "适合实习、校招和管培生。",
-  preview: "professional",
+  preview: "single-column-ink",
   featured: true,
   featuredRank: 1,
   status: "live",
@@ -28,9 +28,9 @@ const plannedTemplate: ResumeTemplate = {
 describe("TemplateCard", () => {
   it("links live templates to a new editor route", () => {
     render(<TemplateCard template={liveTemplate} />);
-    expect(screen.getByRole("link", { name: "使用专业标准模板" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "使用经典单页模板" })).toHaveAttribute(
       "href",
-      "/editor/new?template=professional",
+      "/editor/new?template=classic",
     );
   });
 

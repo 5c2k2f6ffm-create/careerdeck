@@ -95,7 +95,7 @@ export function createEmptyExtraEntry(): ResumeExtraEntry {
 }
 
 export function createInitialResumeStudioState(
-  selectedTemplateId = "professional",
+  selectedTemplateId = "classic",
 ): ResumeStudioState {
   const modules: ResumeModuleInstance[] = Object.entries(moduleTitles).map(([moduleId, title]) => ({
     id: moduleId as ResumeStudioSectionId,
@@ -174,7 +174,7 @@ export function createInitialResumeStudioState(
 }
 
 export function createBlankResumeStudioState(
-  selectedTemplateId = "professional",
+  selectedTemplateId = "classic",
 ): ResumeStudioState {
   const state = createInitialResumeStudioState(selectedTemplateId);
 

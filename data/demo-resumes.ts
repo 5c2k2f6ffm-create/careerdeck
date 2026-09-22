@@ -7,7 +7,7 @@ const resumes: DemoResume[] = [
   {
     id: "campus-internship",
     title: "校招实习简历",
-    templateId: "professional",
+    templateId: "classic",
     updatedLabel: "公开参考 · AI 医疗大模型产品方向",
     theme: "light",
     summary: "以吴同学本地保存版本整理，可直接点开查看。",

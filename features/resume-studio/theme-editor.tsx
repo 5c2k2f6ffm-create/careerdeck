@@ -1,10 +1,15 @@
 import type { ResumeStudioAppearance, ResumeStudioTemplate } from "@/features/resume-studio/types";
 
-const presets = [
-  { id: "classic", label: "经典", accentColor: "#1f4ea8", headingColor: "#111827", bodyColor: "#4b5563" },
-  { id: "pharmacy", label: "药学", accentColor: "#17735f", headingColor: "#123b35", bodyColor: "#49615c" },
-  { id: "warm", label: "暖色", accentColor: "#9f5f46", headingColor: "#3f251c", bodyColor: "#6b4b3c" },
-];
+export const resumeThemePresets = [
+  { id: "classic-blue", label: "经典蓝", accentColor: "#1f4ea8", headingColor: "#111827", bodyColor: "#4b5563" },
+  { id: "medical-teal", label: "医疗青绿", accentColor: "#0f766e", headingColor: "#134e4a", bodyColor: "#475569" },
+  { id: "academic-navy", label: "学术深蓝", accentColor: "#1e3a5f", headingColor: "#172554", bodyColor: "#475569" },
+  { id: "graphite", label: "墨黑灰", accentColor: "#374151", headingColor: "#111827", bodyColor: "#4b5563" },
+  { id: "forest", label: "森林绿", accentColor: "#2f6b4f", headingColor: "#163b2a", bodyColor: "#49615c" },
+  { id: "burgundy", label: "酒红", accentColor: "#8f3044", headingColor: "#4c1622", bodyColor: "#62444a" },
+  { id: "warm-brown", label: "暖棕", accentColor: "#9f5f46", headingColor: "#3f251c", bodyColor: "#6b4b3c" },
+  { id: "slate", label: "极简灰", accentColor: "#52606d", headingColor: "#202936", bodyColor: "#5d6876" },
+] as const;
 
 export function ThemeEditor({
   appearance,
@@ -47,7 +52,7 @@ export function ThemeEditor({
       <section className="studio-theme-section" aria-labelledby="theme-preset-title">
         <h3 id="theme-preset-title">预设主题</h3>
         <div className="studio-theme-preset-grid">
-          {presets.map((preset) => (
+          {resumeThemePresets.map((preset) => (
             <button
               aria-label={`应用${preset.label}主题`}
               className="studio-theme-preset"

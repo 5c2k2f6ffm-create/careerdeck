@@ -25,6 +25,7 @@ export function ResumeTemplatePreview({
         "studio-template-preview",
         `studio-template-preview-${layout}`,
         `studio-template-preview-${theme}`,
+        `studio-template-preview-template-${template.id}`,
         compact ? "studio-template-preview-compact" : "",
       ]
         .filter(Boolean)

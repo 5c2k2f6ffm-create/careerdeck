@@ -6,6 +6,23 @@ import {
   extractDocumentText,
   isSupportedExtractFile,
 } from "@/features/resume-studio/document-extract-client";
+import {
+  buildJdOutputEvaluationInput,
+  createEvaluationContextHash,
+  createEvaluationReport,
+  parseEvaluationModelOutput,
+} from "@/features/resume-studio/evaluation/evaluation-report";
+import { EvaluationReportPanel } from "@/features/resume-studio/evaluation/evaluation-report-panel";
+import {
+  listUserFeedback,
+  saveEvaluationReport,
+  saveUserFeedback,
+} from "@/features/resume-studio/evaluation/evaluation-store";
+import type {
+  EvaluationReport,
+  UserFeedback,
+  UserFeedbackAction,
+} from "@/features/resume-studio/evaluation/evaluation-types";
 import { summarizeJobRequirementForAi } from "@/features/resume-studio/job-requirement";
 import type { ResumeJobRequirement } from "@/features/resume-studio/types";
 
@@ -131,6 +148,9 @@ export function JdMatchDialog({ jobRequirement, resumeInput, resumeId, onClose }
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [extracting, setExtracting] = useState(false);
+  const [evaluationReport, setEvaluationReport] = useState<EvaluationReport | null>(null);
+  const [feedback, setFeedback] = useState<UserFeedback[]>([]);
+  const [evaluating, setEvaluating] = useState(false);
   const report = useMemo(() => (result ? parseJdMatchReport(result) : null), [result]);
   const activeResumeInput = resumeOverrideText.trim() || resumeInput;
   const ready = isJdMatchReadyToSubmit(jobRequirement.text);
@@ -165,6 +185,8 @@ export function JdMatchDialog({ jobRequirement, resumeInput, resumeId, onClose }
 
     setLoading(true);
     setMessage("");
+    setEvaluationReport(null);
+    setFeedback([]);
 
     try {
       const payload = {
@@ -195,6 +217,60 @@ export function JdMatchDialog({ jobRequirement, resumeInput, resumeId, onClose }
     } finally {
       setLoading(false);
     }
+  }
+
+  async function evaluateOutput() {
+    if (!result.trim()) return;
+
+    setEvaluating(true);
+    setMessage("");
+    try {
+      const evaluationInput = buildJdOutputEvaluationInput({
+        resumeInput: activeResumeInput,
+        jobRequirement: jobRequirement.text,
+        jdMatchOutput: result,
+      });
+      const response = await fetch("/api/ai/resume", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          feature: "ai_output_evaluation",
+          input: evaluationInput,
+          ...(resumeId ? { resumeId } : {}),
+        }),
+      });
+      const body = (await response.json()) as { result?: string; message?: string };
+      const output = body.result ? parseEvaluationModelOutput(body.result) : null;
+
+      if (!response.ok || !output) {
+        setMessage(body.message ?? "AI 评估结果格式异常，请稍后重新评估。");
+        return;
+      }
+
+      const report = createEvaluationReport({
+        output,
+        resumeId: resumeId ?? "current-resume",
+        contextHash: createEvaluationContextHash([activeResumeInput, jobRequirement.text, result].join("\n")),
+      });
+      saveEvaluationReport(report);
+      setEvaluationReport(report);
+      setFeedback(listUserFeedback(report.id));
+    } catch {
+      setMessage("无法连接 AI 评估服务，请检查网络或稍后重试。");
+    } finally {
+      setEvaluating(false);
+    }
+  }
+
+  function handleFeedback(input: { suggestionId: string; action: UserFeedbackAction; reason?: string }) {
+    if (!evaluationReport) return;
+    const saved = saveUserFeedback({
+      reportId: evaluationReport.id,
+      suggestionId: input.suggestionId,
+      action: input.action,
+      reason: input.reason,
+    });
+    setFeedback((current) => [saved, ...current.filter((item) => item.suggestionId !== saved.suggestionId)]);
   }
 
   return (
@@ -234,6 +310,18 @@ export function JdMatchDialog({ jobRequirement, resumeInput, resumeId, onClose }
           </div>
         ) : null}
         {report ? <JdMatchReportPanel report={report} /> : null}
+        {report ? (
+          <div className="studio-evaluation-trigger">
+            <div>
+              <strong>AI 输出评估</strong>
+              <span>基于当前简历事实和 JD 检查本次匹配输出。</span>
+            </div>
+            <button className="button button-secondary" disabled={evaluating || loading} onClick={() => void evaluateOutput()} type="button">
+              {evaluating ? "评估中…" : evaluationReport ? "重新评估" : "评估本次输出"}
+            </button>
+          </div>
+        ) : null}
+        {evaluationReport ? <EvaluationReportPanel feedback={feedback} onFeedback={handleFeedback} report={evaluationReport} /> : null}
         {message ? <p className="studio-dialog-error" role="alert">{message}</p> : null}
         <div className="studio-dialog-actions">
           <button className="button button-primary" disabled={loading || extracting || !ready} onClick={() => void match()} type="button">

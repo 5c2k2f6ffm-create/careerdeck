@@ -3,6 +3,7 @@ export const resumeAiFeatureValues = [
   "experience_rewrite",
   "resume_import_structured",
   "jd_match",
+  "ai_output_evaluation",
 ] as const;
 
 export type ResumeAiFeature = (typeof resumeAiFeatureValues)[number];
@@ -23,6 +24,8 @@ type AiFeatureConfig = {
   status: "active" | "reserved";
   ownerModule: string;
   instruction: string;
+  maxOutputTokens?: number;
+  responseFormat?: "json_object";
 };
 
 const aiFeatureConfigs = {
@@ -89,13 +92,24 @@ const aiFeatureConfigs = {
       "不要输出 Markdown 标题、加粗符号、※、###、---、表格、代码块或开场寒暄。",
     ].join("\n"),
   },
+  ai_output_evaluation: {
+    key: "ai_output_evaluation",
+    label: "AI 输出评估",
+    adapter: "openai_prompt",
+    requiresQuota: true,
+    status: "active",
+    ownerModule: "features/resume-studio/evaluation",
+    instruction: "依据简历事实、JD 和指定 AI 输出，生成严格 JSON 格式的评估报告。评估只判断该输出的岗位相关性、事实一致性、清晰度、风险、关键词覆盖和建议可执行性，不得把 AI 评估写成真人招聘结论。",
+    maxOutputTokens: 1400,
+    responseFormat: "json_object",
+  },
 } satisfies Record<ResumeAiFeature, AiFeatureConfig>;
 
 export function isResumeAiFeature(value: string): value is ResumeAiFeature {
   return resumeAiFeatureValues.includes(value as ResumeAiFeature);
 }
 
-export function getAiFeatureConfig(feature: ResumeAiFeature) {
+export function getAiFeatureConfig(feature: ResumeAiFeature): AiFeatureConfig {
   return aiFeatureConfigs[feature];
 }
 
@@ -107,7 +121,17 @@ export function buildAiPrompt(feature: ResumeAiFeature, input: string) {
       "不得新增公司、数字、奖项、工具、技能或成果；缺少证据时写入能力缺口或可优化方向。",
       "输出必须是纯文本，不使用 Markdown，不出现 ※、###、**、表格或代码块。",
     ]
-    : feature === "resume_import_structured"
+    : feature === "ai_output_evaluation"
+      ? [
+        "你是事实锁定的 AI 输出评估器，只能比较用户提供的简历事实、JD 和待评估 AI 输出。",
+        "不得新增、猜测、扩写或认可任何未在简历事实中出现的公司、数字、技能、工具、奖项或成果。",
+        "输出必须是一个合法 JSON 对象；不要输出 Markdown、代码块、解释、标题或寒暄。",
+        "顶层字段必须包含 summary、overallScore、criteria、risks、suggestions；overallScore 和每个 criteria.score 必须是 0-100 的 JSON 数字，不能加引号。",
+        "criteria 必须完整包含 positionRelevance、factualConsistency、expressionClarity、riskWording、keywordCoverage、suggestionActionability 六项；每项仅含 score 和 rationale。",
+        "risks 和 suggestions 必须是 JSON 数组；没有风险或建议时返回 []，不得省略字段。",
+        "报告是 AI 输出的辅助评估，不代表真实招聘人员、人类审核或录用概率。",
+      ]
+      : feature === "resume_import_structured"
       ? [
         "你是事实锁定的简历内容识别器，只能抽取用户原文中已经出现的事实。",
         "不得润色、扩写、推断、补全或新增任何经历、指标、公司、学校、证书、工具或成果。",
@@ -134,7 +158,7 @@ export function buildAiPrompt(feature: ResumeAiFeature, input: string) {
     `功能：${config.label}`,
     feature === "resume_draft" || feature === "experience_rewrite" ? humanResumeWritingGuidance : "",
     config.instruction,
-    feature === "resume_import_structured" ? "Return JSON only." : "Return useful, plain text Chinese output.",
+    feature === "resume_import_structured" || feature === "ai_output_evaluation" ? "Return JSON only." : "Return useful, plain text Chinese output.",
     "",
     input,
   ].join("\n");

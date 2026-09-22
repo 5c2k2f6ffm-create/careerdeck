@@ -129,7 +129,13 @@ function renderSection(state: ResumeStudioState, sectionId: ResumeStudioSectionI
 }
 
 export function createWordDocument(state: ResumeStudioState) {
-  const content = state.modules.map((module) => renderSection(state, module.id)).join("");
+  const orderedModules = state.selectedTemplateId === "academic"
+    ? [
+        ...state.modules.filter((module) => module.id === "profile"),
+        ...state.modules.filter((module) => module.id !== "profile"),
+      ]
+    : state.modules;
+  const content = orderedModules.map((module) => renderSection(state, module.id)).join("");
   const appearance = state.appearance;
   const fontFamily = appearance.fontFamily === "source-han"
     ? '"Noto Sans CJK SC", "Source Han Sans SC", sans-serif'

@@ -191,12 +191,15 @@ export function ResumeRenderer({
   const activeOrder = state.modules.filter((module) => module.active).map((module) => module.id);
   const densityProfile = densityProfiles[density];
   const baseFontSize = state.appearance.fontScale === "small" ? 10 : state.appearance.fontScale === "large" ? 11 : 10.5;
+  const isAcademicTemplate = template.id === "academic";
   const style = {
     "--resume-accent": state.appearance.accentColor,
     "--resume-header-text": readableHeaderText(state.appearance.accentColor),
     "--resume-heading": state.appearance.headingColor,
     "--resume-body": state.appearance.bodyColor,
-    "--resume-font-family": state.appearance.fontFamily === "source-han"
+    "--resume-font-family": isAcademicTemplate
+      ? 'Georgia, "Times New Roman", "Noto Serif CJK SC", serif'
+      : state.appearance.fontFamily === "source-han"
       ? '"Noto Sans CJK SC", "Source Han Sans SC", sans-serif'
       : state.appearance.fontFamily === "inter"
         ? 'Inter, Arial, sans-serif'
@@ -212,13 +215,27 @@ export function ResumeRenderer({
     "--resume-header-padding-y": `${densityProfile.headerPaddingMm}mm`,
     "--resume-name-font-size": formatPt(densityProfile.nameFontSizePt),
     "--resume-section-title-font-size": formatPt(densityProfile.sectionTitleFontSizePt),
-    "--resume-border": state.appearance.borderStyle === "none" ? "transparent" : "#dfe3ea",
+    "--resume-paper-border": state.appearance.borderStyle === "none" ? "0" : "1px solid #dfe3ea",
+    "--resume-section-rule": state.appearance.borderStyle === "none" ? "0" : "1px solid #dfe3ea",
+    "--resume-chip-border": state.appearance.borderStyle === "none" ? "0" : "1px solid #dfe3ea",
     "--resume-chip-width": state.appearance.contentWidth === "full" ? "100%" : state.appearance.contentWidth === "compact" ? "min(100%, 220px)" : "max-content",
     "--resume-radius": state.appearance.borderRadius === "small" ? "4px" : state.appearance.borderRadius === "standard" ? "8px" : "999px",
   } as CSSProperties;
+  const articleClassName = [
+    "studio-resume-paper",
+    `studio-resume-${template.layout}`,
+    `studio-resume-${template.theme}`,
+    `studio-resume-template-${template.id}`,
+  ].join(" ");
+
+  const orderedSections = isAcademicTemplate
+    ? activeOrder.filter((sectionId) => sectionId !== "profile")
+    : activeOrder;
+
   return (
-    <article aria-hidden={ariaHidden || undefined} aria-label={ariaHidden ? undefined : "简历实时预览"} className={["studio-resume-paper", `studio-resume-${template.layout}`, `studio-resume-${template.theme}`].join(" ")} data-density={density} style={style}>
-      {activeOrder.map((sectionId, index) => renderSection(sectionId, index === 0))}
+    <article aria-hidden={ariaHidden || undefined} aria-label={ariaHidden ? undefined : "简历实时预览"} className={articleClassName} data-density={density} style={style}>
+      {isAcademicTemplate ? renderSection("profile", true) : null}
+      {orderedSections.map((sectionId, index) => renderSection(sectionId, !isAcademicTemplate && index === 0))}
     </article>
   );
 }

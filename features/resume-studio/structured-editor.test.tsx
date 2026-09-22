@@ -16,7 +16,7 @@ describe("ResumeStudio structured editor", () => {
     render(
       <ResumeStudio
         resumeTitle="测试简历"
-        template={getResumeStudioTemplate("professional")}
+        template={getResumeStudioTemplate("classic")}
         templates={getLiveResumeStudioTemplates()}
       />,
     );
@@ -106,7 +106,7 @@ describe("ResumeStudio structured editor", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "主题" }));
     expect(screen.getByRole("complementary", { name: "主题编辑" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "应用药学主题" }));
+    fireEvent.click(screen.getByRole("button", { name: "应用医疗青绿主题" }));
     expect(screen.getByLabelText("主题编辑")).toBeInTheDocument();
   });
 

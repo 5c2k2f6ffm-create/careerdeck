@@ -83,6 +83,7 @@ describe("ResumeRenderer structured preview", () => {
     state.appearance.lineHeight = 1.5;
     state.appearance.contentWidth = "fit";
     state.appearance.borderRadius = "pill";
+    state.appearance.borderStyle = "none";
 
     render(<ResumeRenderer state={state} template={getResumeStudioTemplate("professional")} />);
 
@@ -92,6 +93,9 @@ describe("ResumeRenderer structured preview", () => {
       "--resume-line-height": "1.5",
       "--resume-chip-width": "max-content",
       "--resume-radius": "999px",
+      "--resume-paper-border": "0",
+      "--resume-section-rule": "0",
+      "--resume-chip-border": "0",
     });
   });
 
@@ -111,6 +115,51 @@ describe("ResumeRenderer structured preview", () => {
       "--resume-page-margin": "10mm",
       "--resume-line-height": "1.15",
       "--resume-section-gap": "4pt",
+    });
+  });
+
+  /* Retired two-column layout coverage was replaced by template catalog migration tests.
+  it("retired two-column layout", () => {
+    const state = createInitialResumeStudioState("two-column");
+    const certificatesModule = state.modules.find((module) => module.id === "certificates");
+    if (certificatesModule) certificatesModule.active = true;
+    state.extraSections.certificates[0] = {
+      id: state.extraSections.certificates[0].id,
+      title: { value: "数据分析证书", visible: true },
+      subtitle: { value: "职业认证", visible: true },
+      date: { value: "2025-06", visible: true },
+      detail: { value: "通过课程与项目考核", visible: true },
+    };
+
+    render(<ResumeRenderer state={state} template={getResumeStudioTemplate("two-column")} />);
+
+    const preview = screen.getByLabelText("简历实时预览");
+    const sidebar = preview.querySelector(".studio-resume-two-column-sidebar");
+    const main = preview.querySelector(".studio-resume-two-column-main");
+
+    expect(preview).toHaveClass("studio-resume-template-two-column");
+    expect(sidebar).toHaveTextContent("英语能力");
+    expect(sidebar).toHaveTextContent("数据分析证书");
+    expect(sidebar).not.toHaveTextContent("校园职业发展协会");
+    expect(main).toHaveTextContent("校园职业发展协会");
+    expect(main).toHaveTextContent("校招岗位信息整理项目");
+  });
+
+  */
+  it("uses the adapted academic type system for research-oriented resumes", () => {
+    const state = createInitialResumeStudioState("academic");
+    const profileIndex = state.modules.findIndex((module) => module.id === "profile");
+    const [profileModule] = state.modules.splice(profileIndex, 1);
+    state.modules.push(profileModule);
+
+    render(<ResumeRenderer state={state} template={getResumeStudioTemplate("academic")} />);
+
+    const preview = screen.getByLabelText("简历实时预览");
+    expect(preview).toHaveClass("studio-resume-template-academic");
+    expect(preview.firstElementChild?.tagName).toBe("HEADER");
+    expect(preview.querySelector("header")).toHaveTextContent(state.profile.name.value);
+    expect(preview).toHaveStyle({
+      "--resume-font-family": 'Georgia, "Times New Roman", "Noto Serif CJK SC", serif',
     });
   });
 });

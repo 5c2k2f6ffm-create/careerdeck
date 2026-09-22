@@ -41,6 +41,7 @@ describe("resume studio version 2 storage", () => {
     }));
 
     expect(parsed?.version).toBe(2);
+    expect(parsed?.state.selectedTemplateId).toBe("classic");
     expect(parsed?.state.profile.name.value).toBe("陈同学");
     expect(parsed?.state.education[0].school.value).toContain("珠海科技学院");
     expect(parsed?.state.modules.map((item) => item.id).slice(0, 3)).toEqual([
@@ -76,5 +77,16 @@ describe("resume studio version 2 storage", () => {
       name: { value: "英语能力", visible: true },
       supplement: { value: "CET-6", visible: true },
     }]);
+  });
+
+  it("migrates a retired two-column selection to classic", () => {
+    const state = createInitialResumeStudioState("two-column");
+    const parsed = parseResumeStudioSnapshot(JSON.stringify({
+      version: 2,
+      savedAt: "2026-08-10T10:00:00.000Z",
+      state,
+    }));
+
+    expect(parsed?.state.selectedTemplateId).toBe("classic");
   });
 });

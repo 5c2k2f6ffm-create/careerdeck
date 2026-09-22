@@ -82,4 +82,31 @@ describe("CareerDeck AI provider", () => {
     expect(result).toMatchObject({ text: "优化结果", inputTokens: 4, outputTokens: 6 });
     expect(JSON.stringify(result)).not.toContain("server-secret");
   });
+
+  it("uses JSON object mode only for evaluation on compatible providers", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ choices: [{ message: { content: "{}" } }] }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await callCareerDeckAi({
+      feature: "ai_output_evaluation",
+      input: "简历事实、JD 与待评估输出",
+      model: "deepseek-v4-flash",
+      maxOutputTokens: 1400,
+      timeoutMs: 5000,
+      baseUrl: "https://api.deepseek.com",
+      apiKey: "server-secret",
+      provider: "deepseek",
+      responseFormat: "json_object",
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.deepseek.com/chat/completions",
+      expect.objectContaining({
+        body: expect.stringContaining('"response_format":{"type":"json_object"}'),
+      }),
+    );
+    expect(fetchMock.mock.calls[0][1].body).toContain('"max_tokens":1400');
+  });
 });

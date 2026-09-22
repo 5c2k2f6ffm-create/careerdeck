@@ -34,17 +34,6 @@ const launchTemplateSeeds: TemplateSeed[] = [
     featuredRank: 4,
   },
   {
-    id: "professional",
-    name: "专业标准",
-    sourceFamily: "Professional",
-    category: "core",
-    description: "通用性最高，适合实习、校招和管培生。",
-    layout: "single-column",
-    theme: "ink",
-    sections: ["教育背景", "实习经历", "项目成果", "技能证书"],
-    featuredRank: 1,
-  },
-  {
     id: "clean",
     name: "清爽留白",
     sourceFamily: "Clean",
@@ -68,7 +57,7 @@ const launchTemplateSeeds: TemplateSeed[] = [
   },
   {
     id: "pharmacy",
-    name: "药学医药生命科学",
+    name: "医疗",
     sourceFamily: "Pharmacy",
     category: "campus",
     description: "面向药学、医药研发、QC/QA、临床实践和注册事务方向。",
@@ -89,7 +78,6 @@ const plannedTemplateSeeds: TemplateSeed[] = [
   ["finance", "金融求职", "Finance", "business", "突出课程、实习、证书和量化成果。", "compact", "graphite"],
   ["ats", "ATS 安全", "ATS", "core", "单栏、标准标题和清晰文本结构。", "single-column", "ink"],
   ["colorful", "活力配色", "Colorful", "creative", "少量色彩强调，适合校园与运营岗位。", "two-column", "blue"],
-  ["two-column", "双栏信息", "Two-Column", "layout", "左侧技能信息，右侧展示核心经历。", "two-column", "graphite"],
   ["timeline", "时间轴", "Timeline", "layout", "按时间顺序展示教育、实习和项目成长。", "timeline", "green"],
   ["infographic", "信息图表", "Infographic", "creative", "用数据和视觉比例强调技能与成果。", "sidebar", "blue"],
   ["bold", "强调标题", "Bold", "core", "大标题和明确分区，适合经历较丰富的学生。", "single-column", "graphite"],
@@ -194,9 +182,13 @@ export const featuredResumeTemplates = resumeTemplates
 export function getResumeStudioTemplate(templateId: string | null | undefined) {
   return (
     resumeStudioTemplates.find((template) => template.id === templateId) ??
-    resumeStudioTemplates.find((template) => template.id === "professional") ??
+    resumeStudioTemplates.find((template) => template.id === "classic") ??
     resumeStudioTemplates[0]
   );
+}
+
+export function normalizeResumeTemplateId(templateId: string | null | undefined) {
+  return getResumeStudioTemplate(templateId).id;
 }
 
 export function getLiveResumeStudioTemplates() {

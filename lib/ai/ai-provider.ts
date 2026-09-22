@@ -25,6 +25,8 @@ export type CareerDeckAiCallInput = {
   timeoutMs: number;
   baseUrl: string;
   apiKey: string;
+  provider?: CareerDeckAiProvider;
+  responseFormat?: "json_object";
 };
 
 export type CareerDeckAiCallResult = {
@@ -37,6 +39,7 @@ const defaultModel = "gpt-4o-mini";
 const defaultMaxInputChars = 6000;
 const defaultMaxOutputTokens = 700;
 const defaultTimeoutMs = 20000;
+const jsonObjectResponseFormatProviders = new Set<CareerDeckAiProvider>(["openai", "deepseek", "qwen"]);
 
 const providerDefaults: Record<Exclude<CareerDeckAiProvider, "disabled" | "custom">, {
   baseUrl: string;
@@ -131,6 +134,9 @@ export async function callCareerDeckAi(input: CareerDeckAiCallInput) {
 
   try {
     const endpoint = `${input.baseUrl.replace(/\/+$/, "")}/chat/completions`;
+    const useJsonObjectResponseFormat = input.responseFormat === "json_object" && input.provider
+      ? jsonObjectResponseFormatProviders.has(input.provider)
+      : false;
     const requestOptions: RequestInit & { dispatcher?: FetchDispatcher } = {
       method: "POST",
       signal: controller.signal,
@@ -142,6 +148,7 @@ export async function callCareerDeckAi(input: CareerDeckAiCallInput) {
         model: input.model,
         max_tokens: input.maxOutputTokens,
         thinking: { type: "disabled" },
+        ...(useJsonObjectResponseFormat ? { response_format: { type: "json_object" } } : {}),
         messages: [
           {
             role: "user",

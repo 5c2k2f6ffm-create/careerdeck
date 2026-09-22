@@ -1,6 +1,6 @@
 import type { ResumeStudioDraft } from "@/features/resume-studio/types";
 
-export function createSampleResumeDraft(templateId = "professional"): ResumeStudioDraft {
+export function createSampleResumeDraft(templateId = "classic"): ResumeStudioDraft {
   return {
     id: "new",
     templateId,

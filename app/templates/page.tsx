@@ -14,7 +14,7 @@ export default function TemplatesPage() {
         <p className="eyebrow">简历模板库</p>
         <h1>选择真实可预览、可进入制作流程的简历结构。</h1>
         <p>
-          当前仅开放五个精选上线模板，均可直接进入制作页并实时预览。
+          当前开放六个精选上线模板，均可直接进入制作页并实时预览。
         </p>
       </header>
       <TemplateFilter templates={featuredResumeTemplates} />

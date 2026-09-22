@@ -78,15 +78,16 @@ JadeAI 的公开模板清单可以重新整理为 6 个更适合大学生求职�
 - Ribbon → 色带结构
 - Mosaic → 马赛克布局
 
-## 首发五款
+## 当前上线六款
 
-Resume.io 模板页公开的使用量显示，Professional（约 660 万）、Corporate（约 510 万）、Clear（约 300 万）、Traditional（约 250 万）、Clean（约 210 万）是使用量最高的一组风格。CareerDeck 将其映射为适合大学生的五款原创模板：
+Resume.io 模板页公开的使用量显示，Professional（约 660 万）、Corporate（约 510 万）、Clear（约 300 万）、Traditional（约 250 万）、Clean（约 210 万）是使用量最高的一组风格。CareerDeck 将其映射为适合大学生的六款模板：
 
 1. 专业标准：通用实习、校招和管培生。
 2. 商务标准：金融、咨询、运营和商科岗位。
 3. 现代清晰：产品、互联网和综合岗位。
 4. 经典单页：ATS 友好、保守行业和英文投递。
 5. 清爽留白：技术、数据和项目经历较多的学生。
+6. 双栏信息：将联系方式、技能与证书集中于侧栏，适合需要在一页内清晰呈现经历的学生。
 
 ## 学术 PPT 前端分类
 
@@ -122,6 +123,6 @@ JadeAI 项目公开采用 Apache-2.0 许可证。若未来直接引入或修改�
 
 ## 调研来源
 
-- JadeAI GitHub README：<https://github.com/TimeCyber/JadeAI>
+- JadeAI GitHub：<https://github.com/LingyiChen-AI/JadeAI>
 - Resume.io Resume Templates：<https://resume.io/resume-templates>
 - University of Rochester Career Center ATS Resume Guide：<https://www.rochester.edu/careercenter/resumes>

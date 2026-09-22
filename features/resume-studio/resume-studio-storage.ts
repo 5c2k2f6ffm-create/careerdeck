@@ -1,5 +1,6 @@
 import { normalizeJobRequirement } from "@/features/resume-studio/job-requirement";
 import { createInitialResumeStudioState } from "@/features/resume-studio/resume-studio-state";
+import { normalizeResumeTemplateId } from "@/features/resume-studio/template-catalog";
 import type {
   ResumeStudioDraft,
   ResumeStudioPhotoShape,
@@ -56,7 +57,7 @@ function isLegacySnapshot(value: unknown): value is LegacySnapshot {
 }
 
 function migrateLegacy(snapshot: LegacySnapshot): ResumeStudioSnapshot {
-  const state = createInitialResumeStudioState(snapshot.selectedTemplateId);
+  const state = createInitialResumeStudioState(normalizeResumeTemplateId(snapshot.selectedTemplateId));
   const contactParts = snapshot.draft.contact.split(/[·|]/).map((part) => part.trim()).filter(Boolean);
   const educationParts = snapshot.draft.education.split(/[·|]/).map((part) => part.trim()).filter(Boolean);
 
@@ -108,7 +109,8 @@ function migrateLegacy(snapshot: LegacySnapshot): ResumeStudioSnapshot {
 }
 
 function normalizeStructuredState(state: ResumeStudioState): ResumeStudioState {
-  const defaults = createInitialResumeStudioState(state.selectedTemplateId);
+  const selectedTemplateId = normalizeResumeTemplateId(state.selectedTemplateId);
+  const defaults = createInitialResumeStudioState(selectedTemplateId);
   const existingIds = new Set(state.modules.map((module) => module.id));
   const skills = state.skills.map((entry) => {
     const legacyEntry = entry as unknown as Record<string, unknown>;
@@ -123,6 +125,7 @@ function normalizeStructuredState(state: ResumeStudioState): ResumeStudioState {
   return {
     ...defaults,
     ...state,
+    selectedTemplateId,
     appearance: { ...defaults.appearance, ...(state.appearance ?? {}) },
     modules: [
       ...state.modules,
