@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { TemplateCard } from "@/components/templates/template-card";
@@ -25,42 +24,75 @@ const productGuide = [
 export default function HomePage() {
   return (
     <main>
-      <section className="home-hero page-shell">
-        <div className="home-hero-copy">
-          <p className="eyebrow">CareerDeck 学生简历工具</p>
-          <h1>免费完成简历，从模板开始</h1>
-          <p className="hero-description">
-            选择适合校招、实习与升学申请的简历模板，整理经历并建立清晰的求职材料。核心模板、编辑、保存和导出功能始终免费。
-          </p>
-          <div className="hero-actions">
-            <Link className="button button-primary" href="/dashboard">
-              进入工作台
-            </Link>
-            <Link className="button button-secondary" href="/templates">
-              浏览模板
-            </Link>
+      <div className="home-hero-band">
+        <section className="home-hero page-shell">
+          <div className="home-hero-copy">
+            <p className="home-hero-badge"><span aria-hidden="true" />面向学生的免费简历工作台</p>
+            <h1>让你的经历，<br /><span>清晰地被看见。</span></h1>
+            <p className="hero-description">
+              从合适的模板开始，把教育、实践和项目整理成一份真正可以投递的简历。
+            </p>
+            <div className="hero-actions">
+              <Link className="button button-primary" href="/editor/new">
+                开始制作简历 <span aria-hidden="true">→</span>
+              </Link>
+              <Link className="button button-secondary" href="/templates">
+                浏览模板
+              </Link>
+            </div>
+            <ul className="home-hero-benefits" aria-label="简历制作功能">
+              <li>实时预览</li><li>本地自动保存</li><li>免费导出</li>
+            </ul>
           </div>
-        </div>
-        <Image
-          className="home-hero-image"
-          src="/careerdeck-hero.png"
-          alt="CareerDeck 简历工作区预览"
-          width={3840}
-          height={2160}
-          sizes="(max-width: 900px) calc(100vw - 40px), 48vw"
-          preload
-        />
-      </section>
+          <div className="home-studio-showcase" role="img" aria-label="CareerDeck 三栏简历编辑和实时预览界面示意图">
+            <div className="home-studio-window" aria-hidden="true">
+              <div className="home-studio-windowbar">
+                <span className="home-studio-dots"><i /><i /><i /></span>
+                <span>CareerDeck Studio · 编辑与预览</span>
+                <span className="home-studio-export">PDF 导出 ↗</span>
+              </div>
+              <div className="home-studio-workspace">
+                <div className="home-studio-sidebar">
+                  <strong>简历模块</strong>
+                  <span className="active">个人信息</span>
+                  <span>教育背景</span><span>实践经历</span><span>项目经历</span><span>技能证书</span>
+                </div>
+                <div className="home-studio-fields">
+                  <strong>个人信息</strong>
+                  <span className="home-studio-field-label" /><span className="home-studio-field" />
+                  <span className="home-studio-field-label" /><span className="home-studio-field short" />
+                  <span className="home-studio-field-label" /><span className="home-studio-field" />
+                  <span className="home-studio-field-label" /><span className="home-studio-field short" />
+                  <span className="home-studio-field-label" /><span className="home-studio-field" />
+                </div>
+                <div className="home-studio-preview">
+                  <div className="home-studio-paper">
+                    <strong>林同学</strong><em>应届毕业生 · 产品与数据方向</em>
+                    <span className="home-studio-contact">chengdu@example.com　·　成都　·　138 ···· 0000</span>
+                    <div className="home-studio-paper-section"><b>教育背景</b><i className="long" /><i /><i className="medium" /></div>
+                    <div className="home-studio-paper-section"><b>项目经历</b><i className="medium" /><i className="long" /><i className="short" /></div>
+                    <div className="home-studio-paper-section"><b>实践经历</b><i /><i className="medium" /><i className="short" /></div>
+                    <div className="home-studio-paper-section"><b>技能</b><i className="medium" /></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <span className="home-studio-toast" aria-hidden="true"><i />内容变化，预览同步更新</span>
+          </div>
+        </section>
+      </div>
 
-      <section className="section-shell page-shell">
+      <section className="home-template-section">
+        <div className="section-shell page-shell">
         <div className="section-heading">
-          <p className="eyebrow">精选模板</p>
-          <h2>从清晰、可投递的版式开始。</h2>
+          <p className="eyebrow">SELECTED TEMPLATES</p>
+          <h2>从适合你的版式开始。</h2>
         </div>
         <div className="template-grid template-grid-featured">
           {featuredResumeTemplates.map((template) => (
             <TemplateCard key={template.id} template={template} />
           ))}
+        </div>
         </div>
       </section>
 

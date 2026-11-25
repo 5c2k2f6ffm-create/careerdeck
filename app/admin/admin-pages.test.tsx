@@ -57,7 +57,7 @@ describe("admin pages", () => {
     render(await AdminAiUsagePage());
     expect(screen.getByRole("heading", { name: "AI 使用记录" })).toBeInTheDocument();
 
-    render(await AdminFeedbackPage());
+    render(await AdminFeedbackPage({}));
     expect(screen.getByRole("heading", { name: "学生反馈" })).toBeInTheDocument();
     expect(screen.getByText("查看、回复和关闭学生反馈")).toBeInTheDocument();
 

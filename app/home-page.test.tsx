@@ -10,7 +10,7 @@ describe("HomePage", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "免费完成简历，从模板开始",
+        name: "让你的经历，清晰地被看见。",
         level: 1,
       }),
     ).toBeInTheDocument();
@@ -18,20 +18,15 @@ describe("HomePage", () => {
       "href",
       "/templates",
     );
-    expect(screen.getByRole("link", { name: "进入工作台" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "开始制作简历" })).toHaveAttribute(
       "href",
-      "/dashboard",
+      "/editor/new",
     );
 
-    const heroImage = screen.getByRole("img", {
-      name: "CareerDeck 简历工作区预览",
+    const heroPreview = screen.getByRole("img", {
+      name: "CareerDeck 三栏简历编辑和实时预览界面示意图",
     });
-    expect(heroImage).toHaveAttribute("width", "3840");
-    expect(heroImage).toHaveAttribute("height", "2160");
-    expect(heroImage).toHaveAttribute(
-      "sizes",
-      "(max-width: 900px) calc(100vw - 40px), 48vw",
-    );
+    expect(heroPreview).toBeInTheDocument();
 
     for (const template of featuredResumeTemplates) {
       expect(

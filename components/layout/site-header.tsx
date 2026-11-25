@@ -14,7 +14,7 @@ export function SiteHeader() {
         <span className="brand-mark" aria-hidden="true">
           C
         </span>
-        <span className="brand-wordmark">CAREERDECK</span>
+        <span className="brand-wordmark">CareerDeck</span>
       </Link>
 
       <nav className="site-navigation" aria-label="学生端主导航">
@@ -26,7 +26,7 @@ export function SiteHeader() {
       </nav>
 
       <Link className="button button-primary header-action" href="/editor/new">
-        新建简历
+        新建简历 <span aria-hidden="true">↗</span>
       </Link>
     </header>
   );

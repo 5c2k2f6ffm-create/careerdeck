@@ -43,7 +43,7 @@ function buildExportHref(filters: FeedbackAdminFilters) {
   return `/api/admin/feedback?${params.toString()}`;
 }
 
-export default async function AdminFeedbackPage({ searchParams }: AdminFeedbackPageProps = {}) {
+export default async function AdminFeedbackPage({ searchParams }: AdminFeedbackPageProps) {
   await requireAdminPage();
 
   const resolvedSearchParams = searchParams ? await searchParams : {};
